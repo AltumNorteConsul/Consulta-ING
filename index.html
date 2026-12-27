@@ -267,6 +267,22 @@ nav a[aria-current=page]::before{display:none}
 .toast{border-radius:12px}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--raf);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.dash{display:grid;gap:10px;margin-bottom:14px}.dash h2.s{margin:0 0 2px}
+.dcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.dcard .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 17px var(--fd)}
+.dg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.dg div{background:var(--bg);border-radius:10px;padding:8px 6px;text-align:center}.dg b{display:block;font:800 22px var(--fd);font-variant-numeric:tabular-nums}.dg span{font-size:12px;color:var(--mute);font-weight:700}
+.dg .bad b{color:var(--acc)}.dg .lo b{color:#a16207}
+.dcard button{min-height:40px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--g);font:700 14px "Atkinson Hyperlegible",system-ui,sans-serif;cursor:pointer}
+.sc{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.sc th{text-align:left;color:var(--mute);font-size:12px;font-weight:700;padding:6px 4px;border-bottom:1px solid var(--line)}
+.sc td{padding:9px 4px;border-bottom:1px solid #eef0ec;font-variant-numeric:tabular-nums}.sc td:first-child{font-weight:700}.sc small{display:block;color:var(--mute);font-weight:400}
+.lvl{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}.lvl.e{background:#dcfce7;color:#166534}.lvl.b{background:#e0f2fe;color:#075985}.lvl.m{background:#fef3c7;color:#92400e}
+.stf{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:14px;color:var(--ink)}
+.stf ul{display:block;margin:6px 0}.stf li{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid #eef0ec}
+.stf li button{min-height:36px;margin:0;padding:0 10px;color:#b91c1c}
+.stf form{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin-top:8px}.stf form input,.stf form select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;background:#fff}
+.stf form button{margin:0;background:var(--g);color:#fff;border:0}
+.pp{display:grid;gap:10px}
 </style>
 </head>
 <body>
@@ -289,6 +305,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 
 <main>
 <section class="view" id="v-inicio">
+<div id="dash"></div>
 <div class="stats"><div><b id="s1"></b><span id="s1l">productos en catálogo</span></div><div><b id="s2"></b><span id="s2l">con existencia</span></div></div>
 <div id="recentBox"><h2 class="s">Vistos recientemente</h2><div class="chips" id="recent"></div></div>
 <h2 class="s" id="secT">Secciones</h2>
@@ -318,6 +335,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 
 <details id="det"><summary id="detT">Opciones del administrador</summary>
 <div id="chg"></div>
+<div id="staff"></div>
 <div id="srv"></div>
 <b style="display:block;margin-top:14px;color:var(--ink)">Actualizar inventario</b>
 <span id="impTxt">Sube el inventario exportado de Ventas ING (CSV con la columna Tienda). Puedes elegir los archivos de las 3 tiendas a la vez; cada uno actualiza su tienda. Solo cambia en este celular.</span><br>
@@ -415,6 +433,10 @@ const saved=load("precios-venta",{});
 let cart=saved.cart||{},mode=saved.mode==="mayoreo"?"mayoreo":"venta";
 let recent=load("precios-recientes",[]);
 const byCode=c=>items.find(x=>x.codigo===c);
+/* ---------- personal ---------- */
+const getStaff=()=>(edits.__personal&&edits.__personal.l)||[];
+function setStaff(l){edits.__personal={l,t:Date.now()};store("precios-cambios",edits);renderStaff();syncNow()}
+let persona=load("precios-persona","");
 /* ---------- fotos de productos (IndexedDB) ---------- */
 const pfoto=new Map();
 const pdb=new Promise(ok=>{try{const r=indexedDB.open("precios-fotos",1);r.onupgradeneeded=()=>r.result.createObjectStore("p");r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch(x){ok(null)}});
@@ -443,6 +465,7 @@ $("tiendas").addEventListener("click",e=>{const b=e.target.closest("[data-t]");i
 
 /* ---------- inicio ---------- */
 function renderHome(){
+  $("dash").innerHTML=dashHTML();
   const mine=items.filter(carries);$("s1").textContent=qty(mine.length);$("s2").textContent=qty(mine.filter(i=>ex(i)>0).length);$("s1l").textContent=tienda<0?"productos en las 3 tiendas":"productos en "+STORES[tienda];$("s2l").textContent=tienda<0?"con existencia en alguna":"con existencia aquí";
   $("secT").textContent=tienda===2?"Ubicaciones en MacroPlaza":"Secciones";const deps={};items.filter(carries).forEach(i=>deps[sec(i)]=(deps[sec(i)]||0)+1);
   const list=Object.entries(deps).sort((a,b)=>b[1]-a[1]);
@@ -627,7 +650,7 @@ function sha256(s){const K=[],H=[];let n=2,c=0;const f=x=>(x-(x|0))*4294967296|0
 const PINES={"admin": "3e725f9d6320607c27e5c9ea1a8d37e4e50bbde93b9c09d6e4954045386ac72c", "v0": "5727493a751802fb0c89ed5ca45fb3f467f1ea7bd89d8b983b5533c320b5d06e", "v1": "cbf6826d3dce92fbac8838b273fff66d2c08ea02a1d16f5bc44ca40c2e157750", "v2": "03fd62df1c31062a55e2e72577c13582556bad53094f36a6386b3995e3e821eb"};
 let users=PINES,role=null,pick="v0";
 const isV=()=>VEND.includes(role);
-const setAdmin=v=>{admin=v;document.body.classList.toggle("admin",v);renderChg();renderServer();if(view==="catalogo")render();if(view==="tareas")renderTasks()};
+const setAdmin=v=>{admin=v;document.body.classList.toggle("admin",v);renderChg();renderStaff();renderServer();if(view==="catalogo")render();if(view==="tareas")renderTasks()};
 function setRole(r){
   role=r;store("precios-sesion",r);document.body.classList.toggle("logged",!!r);
   if(r&&VEND.includes(r)){tienda=VEND.indexOf(r);dep=""}
@@ -635,7 +658,8 @@ function setRole(r){
   document.body.classList.toggle("vend",!!r&&VEND.includes(r));
   {const v=!!r&&VEND.includes(r);$("detT").textContent=v?"Inventario de "+STORES[tienda]:"Opciones del administrador";
    $("impTxt").textContent=v?"Sube el inventario de "+STORES[tienda]+" exportado de Ventas ING (CSV). Solo se actualiza "+STORES[tienda]+"; las otras tiendas no cambian.":"Sube el inventario exportado de Ventas ING (CSV con la columna Tienda). Puedes elegir los archivos de las 3 tiendas a la vez; cada uno actualiza su tienda. Solo cambia en este celular."}
-  $("who").textContent=r?ROLES[r].t:"";setAdmin(r==="admin");$("login").classList.toggle("on",!r);fillDeps();
+  if(!r){persona="";store("precios-persona","")}
+  $("who").textContent=r?(persona&&r!=="admin"?persona+" · "+STORES[tienda]:ROLES[r].t):"";setAdmin(r==="admin");$("login").classList.toggle("on",!r);fillDeps();
   if(!r)drawLogin();
 }
 function drawLogin(err){
@@ -658,9 +682,13 @@ $("loginIn").addEventListener("submit",e=>{e.preventDefault();const f=e.target;
     if(a!==f.p2.value.trim())return drawLogin("Los PIN de administrador no coinciden.");
     if(new Set([a,...vs]).size<4)return drawLogin("Usa un PIN distinto para cada usuario.");
     users={admin:a,v0:vs[0],v1:vs[1],v2:vs[2]};store("precios-usuarios",users);setRole("admin");toast("Usuarios creados");return}
-  if(f.id==="flog"){if(sha256("altn-precios|"+pick+"|"+f.p.value.trim())!==PINES[pick])return drawLogin("PIN incorrecto.");setRole(pick);go();toast("Hola, "+ROLES[pick].t.toLowerCase())}
+  if(f.id==="flog"){if(sha256("altn-precios|"+pick+"|"+f.p.value.trim())!==PINES[pick])return drawLogin("PIN incorrecto.");
+    const k=VEND.indexOf(pick),ppl=k<0?[]:getStaff().filter(s=>s.t===k);
+    if(ppl.length){$("loginIn").innerHTML=`<img src="${LOGO}" alt=""><h1>¿Quién eres?</h1><p>Elige tu nombre para que tus tareas queden registradas a tu nombre.</p><div class="roles">${ppl.map(s=>`<button type="button" class="role" data-pp="${esc(s.n)}">${esc(s.n)}<small>${esc(STORES[k])}</small></button>`).join("")}</div>`;return}
+    persona="";store("precios-persona","");setRole(pick);go();toast("Hola, "+ROLES[pick].t.toLowerCase())}
 });
 $("admOut").addEventListener("click",()=>{shut();setRole(null)});
+$("loginIn").addEventListener("click",e=>{const b=e.target.closest("[data-pp]");if(!b)return;persona=b.dataset.pp;store("precios-persona",persona);setRole(pick);go();toast("Hola, "+persona)});
 function openSheet(html){$("panel").innerHTML=`<div class="grab"></div>`+html;$("sheet").classList.add("on");const f=$("panel").querySelector("input");if(f)f.focus()}
 function openPin(){
   openSheet(`<div class="dh"><h2>Cambiar PIN</h2><button class="x" id="dx" type="button" aria-label="Cerrar">×</button></div>
@@ -865,7 +893,7 @@ async function syncNow(){
     tasks=mergeBy(tasks,d.tasks||[],"id","up");genRep();saveTasks();fotosIn(d.fotos);
     const se=d.edits||{};let changed=false;
     for(const[c,e]of Object.entries(se)){if(!edits[c]||(e.t||0)>(edits[c].t||0)){edits[c]=e;changed=true}}
-    if(changed){store("precios-cambios",edits);rebuild();fillDeps();if(view==="catalogo")render();if(view==="inicio")renderHome();renderChg()}
+    if(changed){store("precios-cambios",edits);rebuild();renderStaff();fillDeps();if(view==="catalogo")render();if(view==="inicio")renderHome();renderChg()}
     lastSync=Date.now();store("precios-ultima-sync",lastSync);
   }catch(x){syncErr=x&&x.message==="clave"?"la clave no coincide":"no se pudo conectar"}
   syncing=false;renderBadge();if(view==="tareas")renderTasks();else renderSync();
@@ -916,7 +944,7 @@ $("sheet").addEventListener("change",async e=>{if(e.target.id!=="evf")return;
 $("sheet").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(b&&$("evg")){evid.splice(+b.dataset.rm,1);drawEv()}});
 function saveDone(f){
   if(!evid.length)return $("everr").textContent="Agrega al menos una foto.";
-  const t=evTask;t.es="h";t.hc=Date.now();t.hp=ROLES[role]?ROLES[role].t:"";
+  const t=evTask;t.es="h";t.hc=Date.now();t.hp=role==="admin"?"Administrador":persona?persona+" · "+STORES[tienda]:ROLES[role]?ROLES[role].t:"";
   t.fotos=[...(t.fotos||[]),...evid];t.co=f.c.value.trim();evid=[];
   shut();touchTask(t);toast(saveTasks()?"Tarea terminada con evidencia":"Tarea terminada. Sin espacio en este equipo: se guardará al sincronizar")
 }
@@ -931,6 +959,56 @@ $("tlist").addEventListener("click",e=>{const b=e.target.closest("[data-ft]");if
 /* ---------- rendimiento ---------- */
 let rdays=30;
 const SCOL=["#257de0","#f47230","#00b894"];
+function renderStaff(){
+  if(!admin){$("staff").innerHTML="";return}
+  const l=getStaff();
+  $("staff").innerHTML=`<div class="stf"><b>Personal</b><div class="hint" style="font-size:13px;color:var(--mute)">Al entrar, cada vendedor elige su nombre. Así sus tareas cuentan para su desempeño.</div>
+${STORES.map((s,k)=>{const p=l.filter(x=>x.t===k);return`<div style="margin-top:8px;font-weight:700">${esc(s)} (${p.length})</div><ul>${p.map(x=>`<li><span>${esc(x.n)}</span><button type="button" data-sx="${esc(x.n)}|${k}">Quitar</button></li>`).join("")||`<li style="color:var(--mute)">Sin personal registrado</li>`}</ul>`}).join("")}
+<form id="fstaff"><input name="n" maxlength="40" placeholder="Nombre" required aria-label="Nombre"><select name="t" aria-label="Tienda">${STORES.map((s,k)=>`<option value="${k}">${esc(s)}</option>`).join("")}</select><button type="submit">Agregar</button></form></div>`;
+}
+document.addEventListener("submit",e=>{if(e.target.id!=="fstaff")return;e.preventDefault();const f=e.target,n=f.n.value.trim().replace(/\s+/g," "),t=+f.t.value;if(!n)return;
+  const l=getStaff();if(l.some(x=>x.t===t&&x.n.toLowerCase()===n.toLowerCase()))return toast("Ya está registrado");l.push({n,t});setStaff(l);toast(n+" agregado a "+STORES[t])});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-sx]");if(!b)return;if(!b.dataset.ok){b.dataset.ok=1;b.textContent="¿Seguro?";return}
+  const[n,t]=b.dataset.sx.split("|");setStaff(getStaff().filter(x=>!(x.n===n&&x.t===+t)));toast(n+" quitado")});
+function stStatus(t,d){return t.es==="h"?(!t.ve||ymd(t.hc)<=t.ve?"ok":"late"):(t.ve&&t.ve<d?"over":"open")}
+function peopleStats(days){
+  const since=Date.now()-days*864e5,d=today(),P={};
+  tasks.filter(t=>!t.del&&!t.rep&&t.es==="h"&&(t.hc||0)>=since).forEach(t=>{const p=t.hp||"Sin nombre";(P[p]=P[p]||[]).push(t)});
+  return Object.entries(P).map(([p,l])=>{const ok=l.filter(t=>stStatus(t,d)==="ok").length,hrs=l.filter(t=>t.cr).map(t=>(t.hc-t.cr)/36e5),avg=hrs.length?hrs.reduce((a,b)=>a+b,0)/hrs.length:0,
+    fotos=l.reduce((s,t)=>s+((t.fotos||[]).length),0),pct=Math.round(ok/l.length*100);
+    return{p,n:l.length,ok,pct,avg,fotos,lvl:pct>=90?["e","Excelente"]:pct>=70?["b","Bien"]:["m","Mejorable"]}}).sort((a,b)=>b.pct-a.pct||b.n-a.n);
+}
+const fmtHr=x=>x<1?Math.round(x*60)+" min":x<48?x.toFixed(1)+" h":(x/24).toFixed(1)+" días";
+function scoreHTML(){
+  const ps=peopleStats(rdays);
+  return`<div class="rd"><h3>Desempeño del personal</h3><p class="sub">Últimos ${rdays} días. Calificación = tareas terminadas a tiempo.</p>
+${ps.length?`<table class="sc"><thead><tr><th>Persona</th><th>Hechas</th><th>A tiempo</th><th>Promedio</th><th></th></tr></thead><tbody>${ps.map(x=>`<tr><td>${esc(x.p.split(" · ")[0])}${x.p.includes(" · ")?`<small>${esc(x.p.split(" · ")[1])}</small>`:""}</td><td>${x.n}</td><td>${x.pct}%</td><td>${fmtHr(x.avg)}</td><td><span class="lvl ${x.lvl[0]}">${x.lvl[1]}</span></td></tr>`).join("")}</tbody></table>
+<button type="button" class="btn2" id="cpRep" style="width:100%;margin-top:10px">Copiar reporte de desempeño</button>`:`<p class="sub">Aún no hay tareas terminadas en este periodo.${getStaff().length?"":" Registra a tu personal en Opciones del administrador para medir a cada persona."}</p>`}</div>`;
+}
+function repCSV(){
+  const q=s=>/[",\n]/.test(s)?`"${String(s).replace(/"/g,'""')}"`:String(s);
+  const rows=["Persona,Tienda,Tareas hechas,A tiempo,% a tiempo,Tiempo promedio (h),Fotos,Calificación"];
+  peopleStats(rdays).forEach(x=>{const[a,b]=x.p.split(" · ");rows.push([a,b||"",x.n,x.ok,x.pct,x.avg.toFixed(1),x.fotos,x.lvl[1]].map(q).join(","))});
+  return rows.join("\n");
+}
+function dashHTML(){
+  if(!admin)return"";
+  const d=today(),all=applyEdits(baseList());
+  const cards=STORES.map((s,k)=>{
+    const ts=tasks.filter(t=>!t.del&&!t.rep&&(t.t===k||t.t===-1)),pend=ts.filter(t=>t.es!=="h").length,over=ts.filter(t=>stStatus(t,d)==="over").length;
+    const inv=all.filter(i=>i.q[k]!=null),ago=inv.filter(i=>(i.q[k]||0)<=0).length,lo=inv.filter(i=>i.q[k]>0&&i.min[k]>0&&i.q[k]<=i.min[k]).length;
+    return`<div class="dcard"><div class="hd"><span><i class="sw" style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:${SCOL[k]}"></i>${esc(s)}</span><button type="button" data-rs="${k}">Copiar lista para resurtir</button></div>
+<div class="dg"><div><b>${pend}</b><span>Pendientes</span></div><div class="${over?"bad":""}"><b>${over}</b><span>Vencidas</span></div><div class="${ago?"bad":""}"><b>${ago}</b><span>Agotados</span></div><div class="${lo?"lo":""}"><b>${lo}</b><span>Bajo mínimo</span></div></div></div>`}).join("");
+  const sinP=all.filter(i=>!(i.precio>0)).length;
+  return`<div class="dash"><h2 class="s">Resumen de hoy</h2>${cards}${sinP?`<p class="sub" style="margin:0;color:var(--mute);font-size:14px">${qty(sinP)} productos todavía no tienen precio.</p>`:""}</div>`;
+}
+function restockCSV(k){
+  const all=applyEdits(baseList()).filter(i=>i.q[k]!=null&&(i.q[k]<=0||(i.min[k]>0&&i.q[k]<=i.min[k])));
+  const q=s=>/[",\n]/.test(s)?`"${String(s).replace(/"/g,'""')}"`:String(s);
+  return["Tienda,Producto,Clave,Existencia,Mínimo,Sugerido"].concat(all.map(i=>[STORES[k],i.nombre,i.codigo,i.q[k]||0,i.min[k]||0,Math.max((i.min[k]||0)*2-(i.q[k]||0),0)].map(q).join(","))).join("\n");
+}
+$("dash").addEventListener("click",e=>{const b=e.target.closest("[data-rs]");if(b)copyText(restockCSV(+b.dataset.rs),"Lista para resurtir de "+STORES[+b.dataset.rs]+" copiada")});
+document.addEventListener("click",e=>{if(e.target.id==="cpRep")copyText(repCSV(),"Reporte de desempeño copiado")});
 function progHTML(ts,st,d){
   const pct=(a,b)=>b?Math.round(a/b*100):null;
   const evalb=l=>l.filter(t=>t.es==="h"||st(t)==="over");
@@ -978,7 +1056,7 @@ ${over&&0?`<p class="nop" style="margin:0 0 8px">${over} ${over===1?"tarea venci
 ${ts.length?`<div class="lg"><span><i style="background:var(--g2)"></i>A tiempo</span><span><i style="background:#f59e0b"></i>Tarde</span><span><i style="background:#fee2e2"></i>Pendiente</span></div>`:`<p class="sub">Aún no hay tareas en este periodo.</p>`}</div>
 ${progHTML(ts,st,d)}
 ${byStore.length>1||tienda<0?`<div class="rd"><h3>Por tienda</h3>${byStore.map(([s,l])=>bar(s,l)).join("")||`<p class="sub">Sin datos.</p>`}</div>`:""}
-${Object.keys(people).length?`<div class="rd"><h3>Por persona</h3><p class="sub">Quién terminó las tareas</p>${Object.entries(people).sort((a,b)=>b[1].length-a[1].length).map(([p,l])=>bar(p,l)).join("")}</div>`:""}
+${scoreHTML()}
 <div class="rd"><h3>Efecto en ventas</h3><p class="sub">Cuando cargue las ventas de Ventas ING aquí verás, por cada tarea, cómo cambiaron las ventas de su tienda y producto en los días antes y después.</p></div>`;
 }
 $("rend").addEventListener("click",e=>{const c=e.target.closest("[data-tip]");if(c&&$("ptip"))$("ptip").textContent=c.dataset.tip});

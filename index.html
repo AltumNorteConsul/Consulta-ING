@@ -304,6 +304,8 @@ nav a[data-v=corte]{display:none}body.mgr nav a[data-v=corte]{display:flex}body.
 .cseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}.cseg button{min-height:44px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--g);font:700 15px "Atkinson Hyperlegible",system-ui,sans-serif;cursor:pointer}.cseg button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
 .cdate{width:100%;height:48px;margin:4px 0 12px;padding:0 12px;border:2px solid var(--line);border-radius:12px;font:600 16px "Atkinson Hyperlegible",system-ui,sans-serif;background:#fff;color:var(--ink)}
 .err{color:#b91c1c;font-weight:700;min-height:1em;margin:0 0 6px}
+.ccut{display:block;text-decoration:none;color:var(--ink)}.ccr{padding:8px 0;border-bottom:1px solid #eef0ec;font-size:15px;font-variant-numeric:tabular-nums}.ctl{border-bottom:0;font-weight:800}.cmore{display:block;margin-top:8px;color:var(--g2);font-weight:700;font-size:14px}
+.cdet summary{display:flex;justify-content:space-between;align-items:center;min-height:36px;cursor:pointer;list-style:none}.cdet summary::-webkit-details-marker{display:none}.cdet summary .hint{margin:0 0 0 auto}.cdet summary::after{content:"▾";margin-left:8px;color:var(--mute)}.cdet[open] summary::after{content:"▴"}
 </style>
 </head>
 <body>
@@ -1023,7 +1025,9 @@ function dashHTML(){
     return`<div class="dcard"><div class="hd"><span><i class="sw" style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:${SCOL[k]}"></i>${esc(s)}</span><button type="button" data-rs="${k}">Copiar lista para resurtir</button></div>
 <div class="dg"><div><b>${pend}</b><span>Pendientes</span></div><div class="${over?"bad":""}"><b>${over}</b><span>Vencidas</span></div><div class="${ago?"bad":""}"><b>${ago}</b><span>Agotados</span></div><div class="${lo?"lo":""}"><b>${lo}</b><span>Bajo mínimo</span></div></div></div>`}).join("");
   const sinP=all.filter(i=>!(i.precio>0)).length;
-  return`<div class="dash"><h2 class="s">Resumen de hoy</h2>${cards}${sinP?`<p class="sub" style="margin:0;color:var(--mute);font-size:14px">${qty(sinP)} productos todavía no tienen precio.</p>`:""}</div>`;
+  const cc=admin?(()=>{const rs=[0,1,2].map(k=>[k,cget(k,d)]),ok=rs.filter(([,v])=>v&&v.env),tot=ok.reduce((s,[,v])=>s+v.ef+v.tj,0);
+    return`<a class="dcard ccut" href="#corte"><div class="hd"><span>Cortes de hoy</span><span class="hint">${ok.length} de 3</span></div>${rs.map(([k,v])=>`<div class="crow ccr"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:${SCOL[k]}"></i>${esc(STORES[k])}</span>${v&&v.env?`<b>${pesoT(v.ef+v.tj)}</b>`:`<span class="lvl m">Pendiente</span>`}</div>`).join("")}<div class="crow ccr ctl"><span>Total</span><b>${pesoT(tot)}</b></div><span class="cmore">Ver cortes por tienda</span></a>`})():"";
+  return`<div class="dash"><h2 class="s">Resumen de hoy</h2>${cc}${cards}${sinP?`<p class="sub" style="margin:0;color:var(--mute);font-size:14px">${qty(sinP)} productos todavía no tienen precio.</p>`:""}</div>`;
 }
 function restockCSV(k){
   const all=applyEdits(baseList()).filter(i=>i.q[k]!=null&&(i.q[k]<=0||(i.min[k]>0&&i.q[k]<=i.min[k])));
@@ -1132,6 +1136,7 @@ function corteAdmin(){
 <label class="hint" for="cday">${one?"Día":"Hasta el día"}</label><input type="date" id="cday" class="cdate" value="${cday||today()}" max="${today()}">
 <div class="ccard"><div class="crow"><b>Total de las 3 tiendas</b><span class="hint">${one?`${T.n} de 3 cortes`:`${T.n} cortes`}</span></div><div class="cbig dark">${pesos(T.ef+T.tj)}</div><div class="cleg dark"><span>Efectivo ${pesos(T.ef)}</span><span>Tarjeta ${pesos(T.tj)}</span></div></div>
 <div class="ccard"><table class="sc ctab"><thead><tr><th>Tienda</th><th>Efectivo</th><th>Tarjeta</th><th>Total</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(STORES[r.k])}<br>${st(r)}${acts(r)}</td><td>${r.n?pesoT(r.ef):"—"}</td><td>${r.n?pesoT(r.tj):"—"}</td><td><b>${r.n?pesoT(r.ef+r.tj):"—"}</b></td></tr>`).join("")}<tr class="ctr"><td>Total</td><td>${pesoT(T.ef)}</td><td>${pesoT(T.tj)}</td><td>${pesoT(T.ef+T.tj)}</td></tr></tbody></table></div>
+${one?"":`<h2 class="ch2">Día por día</h2>${[0,1,2].map(k=>`<details class="ccard cdet"><summary><b>${esc(STORES[k])}</b><span class="hint">${rows[k].n} de ${ds.length} días</span></summary><table class="sc ctab"><thead><tr><th>Día</th><th>Efectivo</th><th>Tarjeta</th><th>Total</th></tr></thead><tbody>${ds.map(d=>{const v=cget(k,d);return v&&v.env?`<tr><td>${esc(fdate(d))}${v.n?`<small>${esc(v.n)}</small>`:""}</td><td>${pesoT(v.ef)}</td><td>${pesoT(v.tj)}</td><td><b>${pesoT(v.ef+v.tj)}</b></td></tr>`:`<tr><td>${esc(fdate(d))}</td><td colspan="3"><span class="lvl m">Sin corte</span></td></tr>`}).join("")}</tbody></table></details>`).join("")}`}
 ${chart}<button type="button" class="btn2" id="cpCorte" style="width:100%">Copiar cortes para Excel</button>`;
 }
 function corteCSV(){const q=v=>`"${String(v).replace(/"/g,'""')}"`,r=["Fecha,Tienda,Efectivo,Tarjeta,Total,Enviado por,Notas"];

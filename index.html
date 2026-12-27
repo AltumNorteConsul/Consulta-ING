@@ -326,6 +326,15 @@ body.mgr .newp#newp{display:none}
 .iqb button:disabled{opacity:.35;cursor:default}
 .iqv{width:58px;height:44px;text-align:center;border:2px solid transparent;border-radius:10px;background:transparent;font:800 20px var(--fd);color:var(--ink);font-variant-numeric:tabular-nums;padding:0}.iqv:focus{border-color:var(--g2);background:#fff;outline:0}.iqv.bad{color:#b8402c}.iqv.lo{color:#a16207}
 .ifl{margin-bottom:10px}
+.rlist{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}
+.rlist li{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:4px}
+.rlist li.urg{border-left:5px solid #b8402c}.rlist li.empty{display:block;color:var(--mute);text-align:center}
+.rlist b{font-size:16px}.rlist small b{font-size:13px;color:var(--ink)}.rlist small{color:var(--mute);font-size:13px}.ru{color:#b8402c;font-weight:700}
+.rnote{margin:2px 0;font-size:14px;background:var(--bg);border-radius:8px;padding:6px 8px}.rresp{background:#fef3c7}
+.lvl.x{background:#fee2e2;color:#991b1b}
+.rchk{display:flex!important;align-items:center;gap:10px;margin-top:12px;font-weight:700}.rchk input{width:22px;height:22px;display:inline-block}
+.frm select,.frm textarea{width:100%}
+.rback{display:inline-block;margin:0 0 10px;color:var(--g2);font-weight:700;text-decoration:none;min-height:36px}
 </style>
 </head>
 <body>
@@ -371,6 +380,7 @@ body.mgr .newp#newp{display:none}
 </section>
 
 <section class="view" id="v-inventario"><div id="inv"></div></section>
+<section class="view" id="v-requerimientos"><a href="#inicio" class="rback">‹ Volver al inicio</a><div id="req"></div></section>
 <section class="view" id="v-corte"><div id="corte"></div></section>
 <section class="view" id="v-venta">
 <div class="mode" role="group" aria-label="Tipo de precio"><button type="button" data-m="venta">Precio normal</button><button type="button" data-m="mayoreo">Mayoreo</button></div>
@@ -492,19 +502,19 @@ function pPut(c,v){pfoto.set(c,v);pdb.then(db=>{if(db)try{db.transaction("p","re
 const pf=c=>{const v=pfoto.get(c);return v?(v.f||v.u||""):""};
 
 /* ---------- vistas ---------- */
-const VIEWS=["inicio","catalogo","tareas","inventario","corte","venta"];
+const VIEWS=["inicio","catalogo","tareas","inventario","corte","venta","requerimientos"];
 function go(){
-  const h=location.hash.slice(1);view=VIEWS.includes(h)&&((h!=="corte"&&h!=="inventario")||mgr)?h:"inicio";
+  const h=location.hash.slice(1);view=VIEWS.includes(h)&&((h!=="corte"&&h!=="inventario"&&h!=="requerimientos")||mgr)?h:"inicio";
   VIEWS.forEach(v=>$("v-"+v).classList.toggle("on",v===view));
   document.querySelectorAll("nav a").forEach(a=>a.dataset.v===view?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   $("filters").style.display=view==="catalogo"?"flex":"none";
-  $("q").parentElement.style.display=view==="venta"||view==="tareas"||view==="corte"||view==="inventario"?"none":"block";
+  $("q").parentElement.style.display=view==="venta"||view==="tareas"||view==="corte"||view==="inventario"||view==="requerimientos"?"none":"block";
   const hr=new Date().getHours();
-  $("hello").textContent=view==="inventario"?"Inventario":view==="corte"?(admin?"Cortes":"Corte final"):view==="venta"?"Venta":view==="tareas"?"Tareas":view==="catalogo"?"Catálogo":(hr<12?"Buenos días":hr<19?"Buenas tardes":"Buenas noches");
-  $("src").textContent=view==="inventario"?(tienda<0?"Elige una tienda":"Existencias de "+STORES[tienda]):view==="corte"?(admin?"Ventas de las 3 tiendas":STORES[tienda]+" · "+dlabel(today())):view==="venta"?"Suma las plantas del cliente":view==="tareas"?(tienda<0?"Tareas de las 3 tiendas":"Tareas de "+STORES[tienda]):`${custom?custom.name:BASE_NAME} · ${tienda<0?"3 tiendas":STORES[tienda]}`;
-  $("tiendas").innerHTML=isV()||view==="corte"?"":[-1,0,1,2].map(k=>`<button type="button" data-t="${k}" aria-pressed="${k===tienda}">${k<0?"Todas las tiendas":STORES[k]}</button>`).join("");
+  $("hello").textContent=view==="requerimientos"?"Requerimientos":view==="inventario"?"Inventario":view==="corte"?(admin?"Cortes":"Corte final"):view==="venta"?"Venta":view==="tareas"?"Tareas":view==="catalogo"?"Catálogo":(hr<12?"Buenos días":hr<19?"Buenas tardes":"Buenas noches");
+  $("src").textContent=view==="requerimientos"?(admin?"Pedidos de las 3 tiendas":"Pedidos de "+STORES[tienda]):view==="inventario"?(tienda<0?"Elige una tienda":"Existencias de "+STORES[tienda]):view==="corte"?(admin?"Ventas de las 3 tiendas":STORES[tienda]+" · "+dlabel(today())):view==="venta"?"Suma las plantas del cliente":view==="tareas"?(tienda<0?"Tareas de las 3 tiendas":"Tareas de "+STORES[tienda]):`${custom?custom.name:BASE_NAME} · ${tienda<0?"3 tiendas":STORES[tienda]}`;
+  $("tiendas").innerHTML=isV()||view==="corte"||view==="requerimientos"?"":[-1,0,1,2].map(k=>`<button type="button" data-t="${k}" aria-pressed="${k===tienda}">${k<0?"Todas las tiendas":STORES[k]}</button>`).join("");
   {const b=$("tiendas").querySelector("[aria-pressed=true]");if(b)$("tiendas").scrollLeft=b.offsetLeft-16}
-  if(view==="inicio")renderHome();if(view==="catalogo")render();if(view==="venta")renderCart();if(view==="tareas")renderTasks();if(view==="corte")renderCorte();if(view==="inventario")renderInv();else backBoxes();
+  if(view==="inicio")renderHome();if(view==="catalogo")render();if(view==="venta")renderCart();if(view==="tareas")renderTasks();if(view==="corte")renderCorte();if(view==="inventario")renderInv();else backBoxes();if(view==="requerimientos")renderReq();
   renderMini();renderBadge();scrollTo(0,0);
 }
 addEventListener("hashchange",go);
@@ -697,7 +707,7 @@ function sha256(s){const K=[],H=[];let n=2,c=0;const f=x=>(x-(x|0))*4294967296|0
 const PINES={"admin": "3e725f9d6320607c27e5c9ea1a8d37e4e50bbde93b9c09d6e4954045386ac72c", "v0": "5727493a751802fb0c89ed5ca45fb3f467f1ea7bd89d8b983b5533c320b5d06e", "v1": "cbf6826d3dce92fbac8838b273fff66d2c08ea02a1d16f5bc44ca40c2e157750", "v2": "03fd62df1c31062a55e2e72577c13582556bad53094f36a6386b3995e3e821eb", "s0": "6473aa252d768b437c901f6b6b2969d457b63ab07c654e761f8bedcd28c1aa55", "s1": "4138f57f803f71ca14b4761288a6eadda1b6c502d15cad5f65cdef96cda47060", "s2": "6a018141a70cbbdd4c8dd797c74c9335fdb0f9d6a09f50904d084cc01d38b898"};
 let users=PINES,role=null,pick="v0";
 const isV=()=>stIx(role)>=0;
-const setAdmin=v=>{admin=v;mgr=v||SUP.includes(role);document.body.classList.toggle("admin",v);document.body.classList.toggle("mgr",mgr);renderChg();renderStaff();renderServer();if(view==="catalogo")render();if(view==="tareas")renderTasks();if(view==="corte"||view==="inventario"){if(mgr)go();else location.hash="inicio"}};
+const setAdmin=v=>{admin=v;mgr=v||SUP.includes(role);document.body.classList.toggle("admin",v);document.body.classList.toggle("mgr",mgr);renderChg();renderStaff();renderServer();if(view==="catalogo")render();if(view==="tareas")renderTasks();if(view==="corte"||view==="inventario"||view==="requerimientos"){if(mgr)go();else location.hash="inicio"}};
 function setRole(r){
   role=r;store("precios-sesion",r);document.body.classList.toggle("logged",!!r);
   if(r&&stIx(r)>=0){tienda=stIx(r);dep=""}
@@ -940,7 +950,7 @@ async function syncNow(){
     tasks=mergeBy(tasks,d.tasks||[],"id","up");genRep();saveTasks();fotosIn(d.fotos);
     const se=d.edits||{};let changed=false;
     for(const[c,e]of Object.entries(se)){if(!edits[c]||(e.t||0)>(edits[c].t||0)){edits[c]=e;changed=true}}
-    if(changed){store("precios-cambios",edits);rebuild();renderStaff();fillDeps();if(view==="catalogo")render();if(view==="inicio")renderHome();if(view==="corte")renderCorte();if(view==="inventario")renderInv();renderChg()}
+    if(changed){store("precios-cambios",edits);rebuild();renderStaff();fillDeps();if(view==="catalogo")render();if(view==="inicio")renderHome();if(view==="corte")renderCorte();if(view==="inventario")renderInv();if(view==="requerimientos")renderReq();renderChg()}
     lastSync=Date.now();store("precios-ultima-sync",lastSync);
   }catch(x){syncErr=x&&x.message==="clave"?"la clave no coincide":"no se pudo conectar"}
   syncing=false;renderBadge();if(view==="tareas")renderTasks();else renderSync();
@@ -1049,7 +1059,7 @@ function dashHTML(){
   const sinP=all.filter(i=>!(i.precio>0)).length;
   const cc=admin?(()=>{const rs=[0,1,2].map(k=>[k,cget(k,d)]),ok=rs.filter(([,v])=>v&&v.env),tot=ok.reduce((s,[,v])=>s+v.ef+v.tj,0);
     return`<a class="dcard ccut" href="#corte"><div class="hd"><span>Cortes de hoy</span><span class="hint">${ok.length} de 3</span></div>${rs.map(([k,v])=>`<div class="crow ccr"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:${SCOL[k]}"></i>${esc(STORES[k])}</span>${v&&v.env?`<b>${pesoT(v.ef+v.tj)}</b>`:`<span class="lvl m">Pendiente</span>`}</div>`).join("")}<div class="crow ccr ctl"><span>Total</span><b>${pesoT(tot)}</b></div><span class="cmore">Ver cortes por tienda</span></a>`})():"";
-  return`<div class="dash"><h2 class="s">Resumen de hoy</h2>${cc}${cards}${sinP?`<p class="sub" style="margin:0;color:var(--mute);font-size:14px">${qty(sinP)} productos todavía no tienen precio.</p>`:""}</div>`;
+  return`<div class="dash"><h2 class="s">Resumen de hoy</h2>${reqCard()}${cc}${cards}${sinP?`<p class="sub" style="margin:0;color:var(--mute);font-size:14px">${qty(sinP)} productos todavía no tienen precio.</p>`:""}</div>`;
 }
 function restockCSV(k){
   const all=applyEdits(baseList()).filter(i=>i.q[k]!=null&&(i.q[k]<=0||(i.min[k]>0&&i.q[k]<=i.min[k])));
@@ -1230,6 +1240,60 @@ $("inv").addEventListener("click",e=>{
   const ed=t.closest("[data-ie]");if(ed){openEdit(ed.dataset.ie);return}
   const x=t.closest("[data-ix]");if(x){if(!x.dataset.ok){x.dataset.ok=1;x.textContent="¿Quitar de "+STORES[tienda]+"?";return}
     const c=x.dataset.ix,i=byCode(c);edits[tienda+"|"+c]={del:1,nombre:i?i.nombre:c,t:Date.now()};store("precios-cambios",edits);syncNow();rebuild();fillDeps();renderChg();renderInv();toast("Quitado de "+STORES[tienda])}
+});
+
+
+/* ---------- requerimientos ---------- */
+const RTIPO={i:"Insumos (agua, limpieza, papelería…)",v:"Productos para venta",m:"Material para tienda"};
+const RTC={i:"Insumos",v:"Productos para venta",m:"Material para tienda"};
+const REST={p:["m","Pendiente"],a:["b","Aprobado"],e:["b","Enviado"],r:["x","Rechazado"],c:["e","Recibido"],x:["x","Cancelado"]};
+let rf="o";
+const reqs=()=>Object.entries(edits).filter(([k])=>k.startsWith("__req:")).map(([,v])=>v).sort((a,b)=>(b.cr||0)-(a.cr||0));
+const rput=r=>{r.t=Date.now();edits["__req:"+r.id]=r;store("precios-cambios",edits);syncNow()};
+const ropen=r=>"pae".includes(r.es);
+function reqCard(){
+  const l=reqs().filter(r=>admin||r.k===tienda),p=l.filter(r=>r.es==="p").length,o=l.filter(r=>ropen(r)).length,dv=l.filter(r=>r.es==="e").length;
+  return`<a class="dcard ccut" href="#requerimientos"><div class="hd"><span>Requerimientos</span>${admin&&p?`<span class="lvl m">${p} por revisar</span>`:!admin&&dv?`<span class="lvl b">${dv} en camino</span>`:""}</div><p class="hint" style="margin:4px 0 0">${admin?(o?`${o} abiertos de las 3 tiendas.`:"No hay requerimientos abiertos."):(o?`${o} abiertos de ${esc(STORES[tienda])}.`:"Pide insumos, productos para venta o material para tu tienda.")}</p><span class="cmore">${admin?"Revisar requerimientos":"Hacer o ver requerimientos"}</span></a>`;
+}
+function renderReq(){
+  const el=$("req");if(!mgr){el.innerHTML="";return}
+  const all=reqs().filter(r=>admin||r.k===tienda);
+  const l=all.filter(r=>rf==="o"?ropen(r):!ropen(r));
+  const chip=(k,t)=>`<button type="button" data-rf="${k}" aria-pressed="${rf===k}">${t}</button>`;
+  el.innerHTML=`${admin?"":`<button type="button" class="ibtn" id="rnew" style="width:100%;margin-bottom:12px">+ Nuevo requerimiento</button>`}
+<div class="cseg" style="grid-template-columns:1fr 1fr">${chip("o",`Abiertos (${all.filter(ropen).length})`)}${chip("h","Historial")}</div>
+<ul class="rlist">${l.map(r=>{const[s,t]=REST[r.es]||REST.p;const act=admin?(r.es==="p"?`<button type="button" data-ra="${r.id}" data-s="a">Aprobar</button><button type="button" data-ra="${r.id}" data-s="r" class="idel">Rechazar</button>`:r.es==="a"?`<button type="button" data-ra="${r.id}" data-s="e">Marcar enviado</button>`:""):(r.es==="p"?`<button type="button" data-ra="${r.id}" data-s="x" class="idel">Cancelar</button>`:r.es==="e"||r.es==="a"?`<button type="button" data-ra="${r.id}" data-s="c">Ya lo recibí</button>`:"");
+    return`<li class="${r.u?"urg":""}"><div class="crow"><b>${esc(r.q)}</b><span class="lvl ${s}">${t}</span></div>
+<small>${admin?`<b>${esc(STORES[r.k])}</b> · `:""}${esc(RTC[r.tp]||"")}${r.n?" · Cantidad: "+esc(r.n):""}${r.u?' · <span class="ru">Urgente</span>':""}</small>
+${r.no?`<p class="rnote">${esc(r.no)}</p>`:""}${r.rs?`<p class="rnote rresp">Administrador: ${esc(r.rs)}</p>`:""}
+<small>Pidió ${esc(r.por||"")} · ${esc(fdate(ymd(r.cr)))}${r.fe?" · Para el "+esc(fdate(r.fe)):""}</small>${act?`<div class="iac">${act}</div>`:""}</li>`}).join("")||`<li class="empty">${rf==="o"?(admin?"No hay requerimientos abiertos.":"No tienes requerimientos abiertos. Toca “+ Nuevo requerimiento” para pedir algo."):"Aún no hay requerimientos cerrados."}</li>`}</ul>
+${admin&&all.length?`<button type="button" class="btn2" id="rcsv" style="width:100%">Copiar requerimientos para Excel</button>`:""}`;
+}
+function openReq(){openSheet(`<div class="dh"><h2>Nuevo requerimiento</h2><button class="x" id="dx" type="button" aria-label="Cerrar">×</button></div>
+<form class="frm" id="freq"><div class="hint">Tienda: <b>${esc(STORES[tienda])}</b></div>
+<label for="rtp">Tipo</label><select id="rtp" name="tp">${Object.entries(RTIPO).map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join("")}</select>
+<label for="rq">¿Qué necesitas?</label><input id="rq" name="q" required maxlength="120" placeholder="Ej. garrafones de agua, bolsas, macetas B35">
+<label for="rn">Cantidad</label><input id="rn" name="n" maxlength="30" placeholder="Ej. 10 piezas, 2 cajas">
+<label for="rfe">¿Para cuándo? (opcional)</label><input id="rfe" name="fe" type="date" min="${today()}">
+<label for="rno">Nota (opcional)</label><textarea id="rno" name="no" rows="2" maxlength="300" placeholder="Detalles, medidas, marca…"></textarea>
+<label class="rchk"><input type="checkbox" name="u"> Es urgente</label>
+<button class="btn" type="submit">Enviar requerimiento</button></form>`)}
+function rcsv(){const q=v=>`"${String(v??"").replace(/"/g,'""')}"`,o=["Fecha,Tienda,Tipo,Qué,Cantidad,Para cuándo,Urgente,Estado,Pidió,Nota,Respuesta"];
+  for(const r of reqs())o.push([ymd(r.cr),STORES[r.k],RTC[r.tp],r.q,r.n,r.fe||"",r.u?"Sí":"",(REST[r.es]||REST.p)[1],r.por,r.no,r.rs].map(q).join(","));return o.join("\n")}
+$("req").addEventListener("click",e=>{const t=e.target;
+  if(t.id==="rnew"){openReq();return}
+  if(t.id==="rcsv"){copyText(rcsv(),"Requerimientos copiados para Excel");return}
+  const f=t.closest("[data-rf]");if(f){rf=f.dataset.rf;renderReq();return}
+  const a=t.closest("[data-ra]");if(!a)return;const r=edits["__req:"+a.dataset.ra];if(!r)return;const s=a.dataset.s;
+  if(s==="r"){openSheet(`<div class="dh"><h2>Rechazar requerimiento</h2><button class="x" id="dx" type="button" aria-label="Cerrar">×</button></div><form class="frm" id="frej" data-id="${esc(r.id)}"><p>${esc(r.q)} · ${esc(STORES[r.k])}</p><label for="rrs">Motivo</label><input id="rrs" name="rs" required maxlength="200" placeholder="Ej. ya se envió la semana pasada"><button class="btn" type="submit">Rechazar</button></form>`);return}
+  if((s==="x"||s==="c")&&!a.dataset.ok){a.dataset.ok=1;a.textContent=s==="x"?"¿Cancelar?":"Confirmar recibido";return}
+  rput({...r,es:s,[s==="a"?"ha":s==="e"?"he":s==="c"?"hc":"hx"]:Date.now()});renderReq();toast({a:"Requerimiento aprobado",e:"Marcado como enviado",c:"Marcado como recibido",x:"Requerimiento cancelado"}[s]);
+});
+$("panel").addEventListener("submit",e=>{
+  if(e.target.id==="freq"){e.preventDefault();const f=e.target;
+    rput({id:"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),k:tienda,tp:f.tp.value,q:f.q.value.trim(),n:f.n.value.trim(),fe:f.fe.value,no:f.no.value.trim(),u:f.u.checked?1:0,es:"p",por:(persona?persona+" · ":"")+ROLES[role].t,cr:Date.now()});
+    shut();rf="o";renderReq();toast("Requerimiento enviado")}
+  if(e.target.id==="frej"){e.preventDefault();const r=edits["__req:"+e.target.dataset.id];if(r){rput({...r,es:"r",rs:e.target.rs.value.trim(),hr:Date.now()});shut();renderReq();toast("Requerimiento rechazado")}}
 });
 
 {const s=load("precios-sesion",null);setRole(users&&ROLES[s]&&users[s]?s:null)}go();

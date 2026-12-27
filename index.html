@@ -131,7 +131,7 @@ details button{min-height:44px;margin:8px 0 0 8px;padding:0 14px;border-radius:1
 .nop{color:var(--warn);font-size:14px;font-weight:600;margin:-6px 0 12px}
 .adm{display:none;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:6px 6px 6px 12px;border-radius:12px;background:rgba(255,255,255,.14);font-size:14px;font-weight:600}
 body.logged .adm{display:flex}
-#det{display:none}body.vend .tiendas{display:none}body.admin #det,body.vend #det{display:block}body.vend #reset{display:none}
+#det{display:none}body.vend .tiendas{display:none}body.admin #det,body.mgr #det{display:block}body.vend #reset{display:none}
 .login{position:fixed;inset:0;z-index:20;background:var(--g);color:#fff;display:none;overflow:auto;padding:calc(40px + env(safe-area-inset-top)) 20px 30px}
 .login.on{display:block}
 .login .in{max-width:420px}
@@ -148,7 +148,7 @@ body.logged .adm{display:flex}
 .login .note{font-size:13px;opacity:.8;margin-top:18px}
 .adm button{min-height:40px;padding:0 12px;border-radius:10px;border:0;background:#fff;color:var(--g);font:700 14px "Atkinson Hyperlegible",system-ui,sans-serif;cursor:pointer}
 .newp{display:none;width:100%;min-height:52px;margin:0 0 12px;border:2px dashed var(--g2);border-radius:14px;background:#fff;color:var(--g);font:700 17px "Atkinson Hyperlegible",system-ui,sans-serif;cursor:pointer}
-body.admin .newp,body.vend .newp{display:block}
+body.admin .newp,body.mgr .newp{display:block}
 .edb{display:none}body.admin .edb,body.vend .edb{display:block;width:100%;min-height:50px;margin-top:10px;border:2px solid var(--g);border-radius:12px;background:#fff;color:var(--g);font:700 16px "Atkinson Hyperlegible",system-ui,sans-serif;cursor:pointer}
 .tagE{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:#e0e7ff;color:#3730a3}
 .frm label{display:block;margin:12px 0 4px;font-weight:600;font-size:15px}
@@ -589,7 +589,7 @@ ${i.precio>0?"":`<div class="nop">Sin precio capturado en Ventas ING</div>`}
 ${isV()&&ex(i)<=0&&others(i).length?`<div class="nop" style="background:#fef3c7;color:#92400e">No hay en ${esc(STORES[tienda])}. Disponible en otras tiendas:</div>`:""}
 <table class="tabla"><tbody>${STORES.map((s,k)=>isV()&&k!==tienda&&!(ex(i)<=0&&i.q[k]>0)?"":`<tr><td>${esc(s)}${!isV()&&i.ps&&i.ps[k]&&i.ps[k].precio?`<small>Precio ${money(i.ps[k].precio)}${i.ps[k].mayoreo?" · mayoreo "+money(i.ps[k].mayoreo):""}</small>`:""}${k===2&&zonaTxt(i.zona)&&i.q[2]!=null?`<small>Ubicación: ${esc(zonaTxt(i.zona))}</small>`:""}</td><td>${i.q[k]==null?"No la maneja":i.q[k]>0?qty(i.q[k])+" pzas":"Agotado"}</td></tr>`).join("")}</tbody></table>
 ${inC?`<p class="count" style="text-align:center;margin-top:10px">Ya tienes ${qty(inC)} en la venta</p>`:""}
-<button type="button" class="edb" id="dedit">${tienda<0?"Editar por tienda":"Editar en "+esc(STORES[tienda])}</button>`;
+${mgr?`<button type="button" class="edb" id="dedit">${tienda<0?"Editar por tienda":"Editar en "+esc(STORES[tienda])}</button>`:""}`;
 }
 const shut=()=>$("sheet").classList.remove("on");
 $("sheet").addEventListener("click",e=>{
@@ -672,7 +672,7 @@ function applyCSV(t,list,only=-1){
   for(const i of list)if(!got.has(i.codigo))i.q[st]=null;
   return STORES[st];
 }
-$("file").addEventListener("change",async e=>{const fs=[...e.target.files];if(!fs.length)return;
+$("file").addEventListener("change",async e=>{const fs=[...e.target.files];if(!fs.length||!mgr)return;
   const list=baseList().map(i=>({...i,q:[...i.q],min:[...i.min]})),done=[];
   try{for(const f of fs)done.push(applyCSV(await f.text(),list,isV()?tienda:-1));custom={name:"Actualizado "+new Date().toLocaleDateString("es-MX"),items:list.map(({ps,ed,...r})=>r)};store("precios-inv-v2",custom);rebuild();fillDeps();go();toast("Actualizado: "+done.join(", "))}
   catch(x){toast("No se pudo leer. Usa el CSV de Ventas ING con la columna Tienda.")}
@@ -753,7 +753,7 @@ function doPin(f){
 }
 $("newp").addEventListener("click",()=>openEdit(null));
 function deps(){return[...new Set(items.map(i=>i.dep))].sort((a,b)=>a.localeCompare(b,"es"))}
-function openEdit(c){
+function openEdit(c){if(!mgr)return;
   const i=c?byCode(c):null,nv=!i;
   const val=v=>v>0?v:"";
   const tsel=isV()?`<input type="hidden" name="tienda" value="${tienda}"><div class="hint">Tienda: <b>${esc(STORES[tienda])}</b>. El cambio solo se aplica aquí.</div>`:`<label for="ft">Tienda</label><select id="ft" name="tienda" required>${tienda<0?`<option value="">Elige la tienda…</option>`:""}${STORES.map((s,k)=>`<option value="${k}"${k===tienda?" selected":""}>${esc(s)}</option>`).join("")}</select><div class="hint">El cambio solo se aplica en esta tienda. Las otras no se modifican.</div>`;

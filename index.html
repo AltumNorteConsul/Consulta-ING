@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Consulta de precios</title>
+<title>Consulta ING</title>
 <meta name="claude:search" content="App móvil para que el personal de un vivero consulte el precio de venta y de mayoreo de plantas e insumos, vea en qué tienda hay existencia y arme ventas. Tiene menú inferior con Inicio, Catálogo y Venta, mosaicos de secciones, ficha de cada planta y una calculadora tipo carrito con total a precio normal o de mayoreo. Encabezado verde con fondo claro y letra grande, como una app de tienda o punto de venta.">
 <meta name="theme-color" content="#0f3d4a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -310,7 +310,7 @@ nav a[data-v=corte]{display:none}body.mgr nav a[data-v=corte]{display:flex}body.
 </head>
 <body>
 <header class="top"><div class="in">
-<h1 id="hello">Consulta de precios</h1>
+<h1 id="hello">Consulta ING</h1>
 <p id="src">Inventario del vivero</p>
 <div class="adm" id="adm"><span id="who"></span><button type="button" id="admOut">Cerrar sesión</button></div>
 <div class="tiendas" id="tiendas" role="group" aria-label="Tienda"></div>
@@ -689,7 +689,7 @@ function setRole(r){
 }
 function drawLogin(err){
   const pin=`<input class="pin" name="p" type="password" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="PIN" required>`;
-  $("loginIn").innerHTML=users?`<img src="${LOGO}" alt=""><h1>Consulta de precios</h1><p>¿Quién va a usar la app?</p>
+  $("loginIn").innerHTML=users?`<img src="${LOGO}" alt=""><h1>Consulta ING</h1><p>¿Quién va a usar la app?</p>
 <div class="roles">${Object.entries(ROLES).map(([k,v])=>`<button type="button" class="role" data-r="${k}" aria-pressed="${k===pick}">${v.t}<small>${v.d}</small></button>`).join("")}</div>
 <form class="frm" id="flog"><label>PIN de ${ROLES[pick].t.toLowerCase()}</label>${pin}<div class="err">${err||""}</div><button class="btn" type="submit">Entrar</button></form>`
 :`<img src="${LOGO}" alt=""><h1>Configura los usuarios</h1><p>Crea un PIN para cada usuario. El administrador puede cambiar precios, dar de alta productos y actualizar el inventario. Cada vendedor solo ve el inventario y las tareas de su tienda.</p>

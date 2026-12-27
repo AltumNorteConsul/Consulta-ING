@@ -1,6 +1,6 @@
 {
-  "name": "Consulta de precios",
-  "short_name": "Precios",
+  "name": "Consulta ING",
+  "short_name": "Consulta ING",
   "description": "Precios de venta y mayoreo del vivero",
   "lang": "es-MX",
   "start_url": "./",

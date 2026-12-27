@@ -306,6 +306,26 @@ nav a[data-v=corte]{display:none}body.mgr nav a[data-v=corte]{display:flex}body.
 .err{color:#b91c1c;font-weight:700;min-height:1em;margin:0 0 6px}
 .ccut{display:block;text-decoration:none;color:var(--ink)}.ccr{padding:8px 0;border-bottom:1px solid #eef0ec;font-size:15px;font-variant-numeric:tabular-nums}.ctl{border-bottom:0;font-weight:800}.cmore{display:block;margin-top:8px;color:var(--g2);font-weight:700;font-size:14px}
 .cdet summary{display:flex;justify-content:space-between;align-items:center;min-height:36px;cursor:pointer;list-style:none}.cdet summary::-webkit-details-marker{display:none}.cdet summary .hint{margin:0 0 0 auto}.cdet summary::after{content:"▾";margin-left:8px;color:var(--mute)}.cdet[open] summary::after{content:"▴"}
+body.mgr nav .in{grid-template-columns:repeat(6,1fr)}body.mgr nav a{font-size:11px}body.mgr nav a svg{padding:3px 6px}
+nav a[data-v=inventario]{display:none}body.mgr nav a[data-v=inventario]{display:flex}
+body.mgr .newp#newp{display:none}
+.ibar{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:12px}
+.ibtn{min-height:52px;border:0;border-radius:14px;background:var(--g);color:#fff;font:700 17px "Atkinson Hyperlegible",system-ui,sans-serif;cursor:pointer}
+.ibtn2{min-height:52px;padding:0 14px;border:2px solid var(--g);border-radius:14px;background:#fff;color:var(--g);font:700 15px "Atkinson Hyperlegible",system-ui,sans-serif;cursor:pointer}
+.isum{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:10px;color:var(--mute);font-size:14px}.isum b{color:var(--ink);font:800 17px var(--fd)}.isum .bad b{color:#b8402c}.isum .lo b{color:#a16207}
+.isrch{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:0 12px;color:var(--mute);margin-bottom:10px}
+.isrch input{border:0;outline:0;flex:1;min-width:0;height:50px;padding:0;background:transparent;font:500 17px "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--ink)}
+.isrch:focus-within{border-color:var(--g2)}
+.ilist{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}
+.ilist li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.ilist li.empty{display:block;color:var(--mute);text-align:center}
+.inm{min-width:0}.inm b{display:block;font-size:16px;line-height:1.25}.inm small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.iac{display:flex;gap:6px;margin-top:8px}.iac button{min-height:36px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--g);font:700 13px "Atkinson Hyperlegible",system-ui,sans-serif;cursor:pointer}.iac .idel{color:#b8402c}
+.iqb{display:flex;align-items:center;gap:4px;flex:none}
+.iqb button{width:44px;height:44px;border-radius:12px;border:2px solid var(--g2);background:#fff;color:var(--g);font:800 22px var(--fd);cursor:pointer}
+.iqb button:disabled{opacity:.35;cursor:default}
+.iqv{width:58px;height:44px;text-align:center;border:2px solid transparent;border-radius:10px;background:transparent;font:800 20px var(--fd);color:var(--ink);font-variant-numeric:tabular-nums;padding:0}.iqv:focus{border-color:var(--g2);background:#fff;outline:0}.iqv.bad{color:#b8402c}.iqv.lo{color:#a16207}
+.ifl{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -350,6 +370,7 @@ nav a[data-v=corte]{display:none}body.mgr nav a[data-v=corte]{display:flex}body.
 <p class="sync" id="sync"></p>
 </section>
 
+<section class="view" id="v-inventario"><div id="inv"></div></section>
 <section class="view" id="v-corte"><div id="corte"></div></section>
 <section class="view" id="v-venta">
 <div class="mode" role="group" aria-label="Tipo de precio"><button type="button" data-m="venta">Precio normal</button><button type="button" data-m="mayoreo">Mayoreo</button></div>
@@ -361,9 +382,9 @@ nav a[data-v=corte]{display:none}body.mgr nav a[data-v=corte]{display:flex}body.
 <div id="chg"></div>
 <div id="staff"></div>
 <div id="srv"></div>
-<b style="display:block;margin-top:14px;color:var(--ink)">Actualizar inventario</b>
+<div id="impBox"><b style="display:block;margin-top:14px;color:var(--ink)">Actualizar inventario</b>
 <span id="impTxt">Sube el inventario exportado de Ventas ING (CSV con la columna Tienda). Puedes elegir los archivos de las 3 tiendas a la vez; cada uno actualiza su tienda. Solo cambia en este celular.</span><br>
-<label>Elegir archivo CSV<input type="file" id="file" accept=".csv,text/csv" multiple></label><button id="reset" type="button">Volver al inventario original</button>
+<label>Elegir archivo CSV<input type="file" id="file" accept=".csv,text/csv" multiple></label><button id="reset" type="button">Volver al inventario original</button></div>
 </details>
 </main>
 
@@ -372,6 +393,7 @@ nav a[data-v=corte]{display:none}body.mgr nav a[data-v=corte]{display:flex}body.
 <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Inicio</a>
 <a href="#catalogo" data-v="catalogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21c-5 0-8-4-8-9 5 0 8 3 8 9Zm0 0c5 0 8-4 8-9-5 0-8 3-8 9Zm0 0V9m0 0c-2-2-2-4 0-6 2 2 2 4 0 6Z"/></svg>Catálogo</a>
 <a href="#tareas" data-v="tareas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 3h6v3H9zM8 12l2.5 2.5L16 9"/></svg>Tareas<span class="badge" id="tbadge" hidden></span></a>
+<a href="#inventario" data-v="inventario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Inventario</a>
 <a href="#corte" data-v="corte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Corte</a>
 <a href="#venta" data-v="venta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h2l2.4 11h11L21 7H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>Venta<span class="badge" id="badge" hidden></span></a>
 </div></nav>
@@ -470,19 +492,19 @@ function pPut(c,v){pfoto.set(c,v);pdb.then(db=>{if(db)try{db.transaction("p","re
 const pf=c=>{const v=pfoto.get(c);return v?(v.f||v.u||""):""};
 
 /* ---------- vistas ---------- */
-const VIEWS=["inicio","catalogo","tareas","corte","venta"];
+const VIEWS=["inicio","catalogo","tareas","inventario","corte","venta"];
 function go(){
-  const h=location.hash.slice(1);view=VIEWS.includes(h)&&(h!=="corte"||mgr)?h:"inicio";
+  const h=location.hash.slice(1);view=VIEWS.includes(h)&&((h!=="corte"&&h!=="inventario")||mgr)?h:"inicio";
   VIEWS.forEach(v=>$("v-"+v).classList.toggle("on",v===view));
   document.querySelectorAll("nav a").forEach(a=>a.dataset.v===view?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   $("filters").style.display=view==="catalogo"?"flex":"none";
-  $("q").parentElement.style.display=view==="venta"||view==="tareas"||view==="corte"?"none":"block";
+  $("q").parentElement.style.display=view==="venta"||view==="tareas"||view==="corte"||view==="inventario"?"none":"block";
   const hr=new Date().getHours();
-  $("hello").textContent=view==="corte"?(admin?"Cortes":"Corte final"):view==="venta"?"Venta":view==="tareas"?"Tareas":view==="catalogo"?"Catálogo":(hr<12?"Buenos días":hr<19?"Buenas tardes":"Buenas noches");
-  $("src").textContent=view==="corte"?(admin?"Ventas de las 3 tiendas":STORES[tienda]+" · "+dlabel(today())):view==="venta"?"Suma las plantas del cliente":view==="tareas"?(tienda<0?"Tareas de las 3 tiendas":"Tareas de "+STORES[tienda]):`${custom?custom.name:BASE_NAME} · ${tienda<0?"3 tiendas":STORES[tienda]}`;
+  $("hello").textContent=view==="inventario"?"Inventario":view==="corte"?(admin?"Cortes":"Corte final"):view==="venta"?"Venta":view==="tareas"?"Tareas":view==="catalogo"?"Catálogo":(hr<12?"Buenos días":hr<19?"Buenas tardes":"Buenas noches");
+  $("src").textContent=view==="inventario"?(tienda<0?"Elige una tienda":"Existencias de "+STORES[tienda]):view==="corte"?(admin?"Ventas de las 3 tiendas":STORES[tienda]+" · "+dlabel(today())):view==="venta"?"Suma las plantas del cliente":view==="tareas"?(tienda<0?"Tareas de las 3 tiendas":"Tareas de "+STORES[tienda]):`${custom?custom.name:BASE_NAME} · ${tienda<0?"3 tiendas":STORES[tienda]}`;
   $("tiendas").innerHTML=isV()||view==="corte"?"":[-1,0,1,2].map(k=>`<button type="button" data-t="${k}" aria-pressed="${k===tienda}">${k<0?"Todas las tiendas":STORES[k]}</button>`).join("");
   {const b=$("tiendas").querySelector("[aria-pressed=true]");if(b)$("tiendas").scrollLeft=b.offsetLeft-16}
-  if(view==="inicio")renderHome();if(view==="catalogo")render();if(view==="venta")renderCart();if(view==="tareas")renderTasks();if(view==="corte")renderCorte();
+  if(view==="inicio")renderHome();if(view==="catalogo")render();if(view==="venta")renderCart();if(view==="tareas")renderTasks();if(view==="corte")renderCorte();if(view==="inventario")renderInv();else backBoxes();
   renderMini();renderBadge();scrollTo(0,0);
 }
 addEventListener("hashchange",go);
@@ -675,7 +697,7 @@ function sha256(s){const K=[],H=[];let n=2,c=0;const f=x=>(x-(x|0))*4294967296|0
 const PINES={"admin": "3e725f9d6320607c27e5c9ea1a8d37e4e50bbde93b9c09d6e4954045386ac72c", "v0": "5727493a751802fb0c89ed5ca45fb3f467f1ea7bd89d8b983b5533c320b5d06e", "v1": "cbf6826d3dce92fbac8838b273fff66d2c08ea02a1d16f5bc44ca40c2e157750", "v2": "03fd62df1c31062a55e2e72577c13582556bad53094f36a6386b3995e3e821eb", "s0": "6473aa252d768b437c901f6b6b2969d457b63ab07c654e761f8bedcd28c1aa55", "s1": "4138f57f803f71ca14b4761288a6eadda1b6c502d15cad5f65cdef96cda47060", "s2": "6a018141a70cbbdd4c8dd797c74c9335fdb0f9d6a09f50904d084cc01d38b898"};
 let users=PINES,role=null,pick="v0";
 const isV=()=>stIx(role)>=0;
-const setAdmin=v=>{admin=v;mgr=v||SUP.includes(role);document.body.classList.toggle("admin",v);document.body.classList.toggle("mgr",mgr);renderChg();renderStaff();renderServer();if(view==="catalogo")render();if(view==="tareas")renderTasks();if(view==="corte"){if(mgr)renderCorte();else location.hash="inicio"}};
+const setAdmin=v=>{admin=v;mgr=v||SUP.includes(role);document.body.classList.toggle("admin",v);document.body.classList.toggle("mgr",mgr);renderChg();renderStaff();renderServer();if(view==="catalogo")render();if(view==="tareas")renderTasks();if(view==="corte"||view==="inventario"){if(mgr)go();else location.hash="inicio"}};
 function setRole(r){
   role=r;store("precios-sesion",r);document.body.classList.toggle("logged",!!r);
   if(r&&stIx(r)>=0){tienda=stIx(r);dep=""}
@@ -766,7 +788,7 @@ function saveEdit(f){
   if(q!=null)e.q=q;if(!c0){e.nuevo=1;if(e.q==null)e.q=0}
   edits[key]=e;store("precios-cambios",edits);syncNow();
   rebuild();fillDeps();renderChg();
-  if(c0){cur=c0;drawP();if(view==="catalogo")render()}else{shut();$("q").value=nombre;location.hash="catalogo";render()}
+  if(view==="inventario"){shut();if(!c0)iq=nombre;renderInv()}else if(c0){cur=c0;drawP();if(view==="catalogo")render()}else{shut();$("q").value=nombre;location.hash="catalogo";render()}
   toast(msg);
 }
 function delProd(b){
@@ -774,7 +796,7 @@ function delProd(b){
   if(k<0)return $("eerr").textContent="Elige la tienda de donde se elimina.";
   if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Toca otra vez para eliminar de "+STORES[k];return}
   const i=byCode(c);edits[k+"|"+c]={del:1,nombre:i?i.nombre:c,t:Date.now()};store("precios-cambios",edits);syncNow();
-  rebuild();fillDeps();renderChg();shut();if(view==="catalogo")render();toast("Eliminado de "+STORES[k]);
+  rebuild();fillDeps();renderChg();shut();if(view==="catalogo")render();if(view==="inventario")renderInv();toast("Eliminado de "+STORES[k]);
 }
 document.addEventListener("click",e=>{if(e.target.id==="pdel")delProd(e.target)});
 function changesCSV(){
@@ -918,7 +940,7 @@ async function syncNow(){
     tasks=mergeBy(tasks,d.tasks||[],"id","up");genRep();saveTasks();fotosIn(d.fotos);
     const se=d.edits||{};let changed=false;
     for(const[c,e]of Object.entries(se)){if(!edits[c]||(e.t||0)>(edits[c].t||0)){edits[c]=e;changed=true}}
-    if(changed){store("precios-cambios",edits);rebuild();renderStaff();fillDeps();if(view==="catalogo")render();if(view==="inicio")renderHome();if(view==="corte")renderCorte();renderChg()}
+    if(changed){store("precios-cambios",edits);rebuild();renderStaff();fillDeps();if(view==="catalogo")render();if(view==="inicio")renderHome();if(view==="corte")renderCorte();if(view==="inventario")renderInv();renderChg()}
     lastSync=Date.now();store("precios-ultima-sync",lastSync);
   }catch(x){syncErr=x&&x.message==="clave"?"la clave no coincide":"no se pudo conectar"}
   syncing=false;renderBadge();if(view==="tareas")renderTasks();else renderSync();
@@ -1166,6 +1188,49 @@ $("corte").addEventListener("click",e=>{
   if(e.target.id==="cpCorte")copyText(corteCSV(),"Cortes copiados para Excel");
 });
 $("panel").addEventListener("click",e=>{if(e.target.id==="cfx")shut()});
+
+
+/* ---------- apartado inventario ---------- */
+let iq="",ifl="t",ishown=40,isyncT=0;
+const lowI=i=>i.min[tienda]>0&&(i.q[tienda]||0)>0&&i.q[tienda]<=i.min[tienda];
+function renderInv(){
+  backBoxes();const el=$("inv");if(!mgr){el.innerHTML="";return}
+  const boxes=`<div class="ibar"><button type="button" class="ibtn" id="iadd">+ Agregar producto</button><button type="button" class="ibtn2" id="icsv">Cargar CSV</button></div>`;
+  if(tienda<0){el.innerHTML=boxes+`<div class="ccard"><b>Elige una tienda</b><p class="hint">Arriba, toca Juárez, Juguetería o MacroPlaza para ver y ajustar su inventario. Cada tienda se maneja por separado.</p></div>`;mvBoxes();return}
+  const w=norm(iq).split(/\s+/).filter(Boolean);
+  const all=items.filter(i=>i.q[tienda]!=null);
+  const ago=all.filter(i=>(i.q[tienda]||0)<=0).length,lo=all.filter(lowI).length;
+  let l=all.filter(i=>w.every(x=>norm(i.nombre+" "+i.codigo).includes(x)));
+  if(ifl==="a")l=l.filter(i=>(i.q[tienda]||0)<=0);if(ifl==="b")l=l.filter(lowI);
+  const chip=(k,t)=>`<button type="button" data-if="${k}" aria-pressed="${ifl===k}">${t}</button>`;
+  el.innerHTML=boxes+`<div class="isum"><span><b>${qty(all.length)}</b> productos</span><span class="${ago?"bad":""}"><b>${qty(ago)}</b> agotados</span><span class="${lo?"lo":""}"><b>${qty(lo)}</b> bajo mínimo</span></div>
+<label class="isrch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="iq" type="search" placeholder="Buscar en ${esc(STORES[tienda])}" value="${esc(iq)}" aria-label="Buscar producto en el inventario"></label>
+<div class="cseg ifl" role="group" aria-label="Filtro">${chip("t","Todos")}${chip("a","Agotados")}${chip("b","Bajo mínimo")}</div>
+<ul class="ilist">${l.slice(0,ishown).map(i=>{const q=i.q[tienda]||0;return`<li><div class="inm"><b>${esc(i.nombre)}</b><small>${esc(i.codigo)}${i.min[tienda]>0?" · mínimo "+qty(i.min[tienda]):""}</small><div class="iac"><button type="button" data-ie="${esc(i.codigo)}">Editar</button><button type="button" data-ix="${esc(i.codigo)}" class="idel">Quitar</button></div></div>
+<div class="iqb"><button type="button" data-iq="${esc(i.codigo)}" data-d="-1" aria-label="Restar uno a ${esc(i.nombre)}"${q<=0?" disabled":""}>−</button><input class="iqv ${q<=0?"bad":lowI(i)?"lo":""}" data-iv="${esc(i.codigo)}" inputmode="numeric" value="${q}" aria-label="Existencia de ${esc(i.nombre)}"><button type="button" data-iq="${esc(i.codigo)}" data-d="1" aria-label="Sumar uno a ${esc(i.nombre)}">+</button></div></li>`}).join("")||`<li class="empty">${w.length?"No hay productos con esa búsqueda.":"No hay productos en este filtro."}</li>`}</ul>
+${l.length>ishown?`<button type="button" class="btn2" id="imore" style="width:100%">Mostrar más (${qty(l.length-ishown)})</button>`:""}
+<h2 class="ch2">Cambios recientes</h2><div id="invChg"></div>
+<details class="ccard"><summary><b>Cargar inventario desde Ventas ING</b></summary><div id="invImp"></div></details>`;
+  mvBoxes();
+}
+function mvBoxes(){const c=$("chg"),m=$("impBox");if($("invChg")&&c)$("invChg").appendChild(c);if($("invImp")&&m)$("invImp").appendChild(m)}
+function backBoxes(){const d=$("det");if(!d)return;const c=$("chg"),m=$("impBox");if(c&&c.parentElement!==d)d.insertBefore(c,d.children[1]||null);if(m&&m.parentElement!==d)d.appendChild(m)}
+function setQ(c,delta,abs){const i=byCode(c);if(!i||tienda<0)return;const key=tienda+"|"+c,prev=edits[key]||{};const cur=i.q[tienda]||0;
+  const q=Math.max(0,abs!=null?abs:cur+delta);const e={...prev,q,nombre:prev.nombre||i.nombre,t:Date.now()};delete e.del;edits[key]=e;store("precios-cambios",edits);
+  rebuild();renderChg();clearTimeout(isyncT);isyncT=setTimeout(syncNow,1500)}
+$("inv").addEventListener("change",e=>{const v=e.target.closest("[data-iv]");if(!v)return;const n=Math.floor(+v.value);if(!isFinite(n)||n<0){const i=byCode(v.dataset.iv);v.value=i?i.q[tienda]||0:0;return}setQ(v.dataset.iv,0,n);toast("Existencia: "+qty(n));renderInv()});
+$("inv").addEventListener("input",e=>{if(e.target.id==="iq"){iq=e.target.value;ishown=40;const p=e.target.selectionStart;renderInv();const n=$("iq");n.focus();try{n.setSelectionRange(p,p)}catch(x){}}});
+$("inv").addEventListener("click",e=>{
+  const t=e.target;
+  if(t.id==="iadd"){if(tienda<0&&!admin)return;openEdit(null);return}
+  if(t.id==="icsv"){const d=$("invImp");if(d){d.parentElement.open=true;d.scrollIntoView({behavior:"smooth",block:"center"})}else $("file").click();return}
+  if(t.id==="imore"){ishown+=40;renderInv();return}
+  const f=t.closest("[data-if]");if(f){ifl=f.dataset.if;ishown=40;renderInv();return}
+  const q=t.closest("[data-iq]");if(q){setQ(q.dataset.iq,+q.dataset.d);const li=q.closest("li"),i=byCode(q.dataset.iq),n=i.q[tienda]||0,s=li.querySelector(".iqv");s.value=n;s.className="iqv "+(n<=0?"bad":lowI(i)?"lo":"");li.querySelector('[data-d="-1"]').disabled=n<=0;return}
+  const ed=t.closest("[data-ie]");if(ed){openEdit(ed.dataset.ie);return}
+  const x=t.closest("[data-ix]");if(x){if(!x.dataset.ok){x.dataset.ok=1;x.textContent="¿Quitar de "+STORES[tienda]+"?";return}
+    const c=x.dataset.ix,i=byCode(c);edits[tienda+"|"+c]={del:1,nombre:i?i.nombre:c,t:Date.now()};store("precios-cambios",edits);syncNow();rebuild();fillDeps();renderChg();renderInv();toast("Quitado de "+STORES[tienda])}
+});
 
 {const s=load("precios-sesion",null);setRole(users&&ROLES[s]&&users[s]?s:null)}go();
 syncNow();

@@ -706,7 +706,7 @@ $("chg").addEventListener("click",e=>{
 
 
 /* ---------- tareas y sincronización ---------- */
-let tasks=load("precios-tareas",[]),tf="p",server=load("precios-servidor",{}),lastSync=load("precios-ultima-sync",0),syncing=false,syncErr="";
+let tasks=load("precios-tareas",[]),tf="p",server=load("precios-servidor",null)||(()=>{try{return JSON.parse(window.AndroidBridge&&AndroidBridge.servidor?AndroidBridge.servidor():"{}")}catch(x){return{}}})(),lastSync=load("precios-ultima-sync",0),syncing=false,syncErr="";
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const ymd=ms=>{const d=new Date(ms);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const today=()=>ymd(Date.now());

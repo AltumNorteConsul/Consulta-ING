@@ -221,6 +221,7 @@ body.admin .tfil{grid-template-columns:repeat(3,minmax(0,1fr))}
 .reps{list-style:none;margin:0 0 10px;padding:12px 14px;border-radius:16px;background:#fff;border:1px solid #e5e7eb}.reps details{margin:0;color:var(--ink);font-size:15px}.reps summary{font-weight:800;cursor:pointer;color:var(--ink)}.reps .rp>div:first-child{min-width:0;flex:1}
 .reps .rp{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #eee}.reps .rp small{display:block;color:var(--mute);font-weight:600}
 .reps .rp button{min-height:40px;padding:0 8px;white-space:nowrap;border:2px solid #d1d5db;border-radius:10px;background:#fff;font:700 13px Inter,sans-serif;cursor:pointer;color:var(--g)}
+body:not(.admin) .newt{display:none!important}
 </style>
 </head>
 <body>
@@ -259,7 +260,7 @@ body.admin .tfil{grid-template-columns:repeat(3,minmax(0,1fr))}
 <section class="view" id="v-tareas">
 <div class="tfil" id="tfil" role="group" aria-label="Filtro de tareas"><button type="button" data-f="p">Pendientes</button><button type="button" data-f="h">Hechas</button><button type="button" data-f="r" class="adminOnly">Rendimiento</button></div>
 <div id="rend"></div>
-<button type="button" class="newp" id="newt">+ Nueva tarea</button>
+<button type="button" class="newp newt" id="newt">+ Nueva tarea</button>
 <ul id="tlist"></ul>
 <p class="sync" id="sync"></p>
 </section>
@@ -757,6 +758,7 @@ $("tlist").addEventListener("click",e=>{
     if(t.es==="h"){t.es="p";t.hc=0;t.hp="";touchTask(t);toast("Tarea reabierta")}else openDone(t.id);return}
   const ed=e.target.closest("[data-te]");if(ed)openTask(ed.dataset.te);
 });
+$("newt").addEventListener("click",e=>{if(!admin)e.stopImmediatePropagation()},true);
 $("newt").addEventListener("click",()=>openTask(null));
 function openTask(id){
   const t=id?tasks.find(x=>x.id===id):null;

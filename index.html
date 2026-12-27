@@ -335,6 +335,7 @@ body.mgr .newp#newp{display:none}
 .rchk{display:flex!important;align-items:center;gap:10px;margin-top:12px;font-weight:700}.rchk input{width:22px;height:22px;display:inline-block}
 .frm select,.frm textarea{width:100%}
 .rback{display:inline-block;margin:0 0 10px;color:var(--g2);font-weight:700;text-decoration:none;min-height:36px}
+.rg{color:#fff!important;background:var(--g)!important;border-color:var(--g)!important}.rgasto{background:#dcfce7}
 </style>
 </head>
 <body>
@@ -1246,11 +1247,11 @@ $("inv").addEventListener("click",e=>{
 /* ---------- requerimientos ---------- */
 const RTIPO={i:"Insumos (agua, limpieza, papelería…)",v:"Productos para venta",m:"Material para tienda"};
 const RTC={i:"Insumos",v:"Productos para venta",m:"Material para tienda"};
-const REST={p:["m","Pendiente"],a:["b","Aprobado"],e:["b","Enviado"],r:["x","Rechazado"],c:["e","Recibido"],x:["x","Cancelado"]};
+const REST={p:["m","Pendiente"],a:["b","Aprobado"],e:["b","Enviado"],r:["x","Rechazado"],c:["e","Recibido"],x:["x","Cancelado"],g:["e","Cerrado"]};
 let rf="o";
 const reqs=()=>Object.entries(edits).filter(([k])=>k.startsWith("__req:")).map(([,v])=>v).sort((a,b)=>(b.cr||0)-(a.cr||0));
 const rput=r=>{r.t=Date.now();edits["__req:"+r.id]=r;store("precios-cambios",edits);syncNow()};
-const ropen=r=>"pae".includes(r.es);
+const ropen=r=>admin?"paec".includes(r.es):"pae".includes(r.es);
 function reqCard(){
   const l=reqs().filter(r=>admin||r.k===tienda),p=l.filter(r=>r.es==="p").length,o=l.filter(r=>ropen(r)).length,dv=l.filter(r=>r.es==="e").length;
   return`<a class="dcard ccut" href="#requerimientos"><div class="hd"><span>Requerimientos</span>${admin&&p?`<span class="lvl m">${p} por revisar</span>`:!admin&&dv?`<span class="lvl b">${dv} en camino</span>`:""}</div><p class="hint" style="margin:4px 0 0">${admin?(o?`${o} abiertos de las 3 tiendas.`:"No hay requerimientos abiertos."):(o?`${o} abiertos de ${esc(STORES[tienda])}.`:"Pide insumos, productos para venta o material para tu tienda.")}</p><span class="cmore">${admin?"Revisar requerimientos":"Hacer o ver requerimientos"}</span></a>`;
@@ -1261,11 +1262,12 @@ function renderReq(){
   const l=all.filter(r=>rf==="o"?ropen(r):!ropen(r));
   const chip=(k,t)=>`<button type="button" data-rf="${k}" aria-pressed="${rf===k}">${t}</button>`;
   el.innerHTML=`${admin?"":`<button type="button" class="ibtn" id="rnew" style="width:100%;margin-bottom:12px">+ Nuevo requerimiento</button>`}
+${admin?(()=>{const m=today().slice(0,7),g=all.filter(r=>r.es==="g"&&ymd(r.hg||r.t).slice(0,7)===m);const by=[0,1,2].map(k=>g.filter(r=>r.k===k).reduce((s,r)=>s+(+r.g||0),0));return`<div class="ccard"><div class="crow"><b>Gastado este mes</b><span class="hint">${g.length} cerrados</span></div><div class="cbig dark">${pesos(by[0]+by[1]+by[2])}</div><div class="cleg dark">${by.map((v,k)=>`<span>${esc(STORES[k])} ${pesoT(v)}</span>`).join("")}</div></div>`})():""}
 <div class="cseg" style="grid-template-columns:1fr 1fr">${chip("o",`Abiertos (${all.filter(ropen).length})`)}${chip("h","Historial")}</div>
-<ul class="rlist">${l.map(r=>{const[s,t]=REST[r.es]||REST.p;const act=admin?(r.es==="p"?`<button type="button" data-ra="${r.id}" data-s="a">Aprobar</button><button type="button" data-ra="${r.id}" data-s="r" class="idel">Rechazar</button>`:r.es==="a"?`<button type="button" data-ra="${r.id}" data-s="e">Marcar enviado</button>`:""):(r.es==="p"?`<button type="button" data-ra="${r.id}" data-s="x" class="idel">Cancelar</button>`:r.es==="e"||r.es==="a"?`<button type="button" data-ra="${r.id}" data-s="c">Ya lo recibí</button>`:"");
+<ul class="rlist">${l.map(r=>{const[s,t]=REST[r.es]||REST.p;const act=admin?(r.es==="p"?`<button type="button" data-ra="${r.id}" data-s="a">Aprobar</button><button type="button" data-ra="${r.id}" data-s="r" class="idel">Rechazar</button>`:r.es==="a"?`<button type="button" data-ra="${r.id}" data-s="e">Marcar enviado</button><button type="button" data-ra="${r.id}" data-s="g" class="rg">Capturar gasto y cerrar</button>`:"ec".includes(r.es)?`<button type="button" data-ra="${r.id}" data-s="g" class="rg">Capturar gasto y cerrar</button>`:""):(r.es==="p"?`<button type="button" data-ra="${r.id}" data-s="x" class="idel">Cancelar</button>`:r.es==="e"||r.es==="a"?`<button type="button" data-ra="${r.id}" data-s="c">Ya lo recibí</button>`:"");
     return`<li class="${r.u?"urg":""}"><div class="crow"><b>${esc(r.q)}</b><span class="lvl ${s}">${t}</span></div>
 <small>${admin?`<b>${esc(STORES[r.k])}</b> · `:""}${esc(RTC[r.tp]||"")}${r.n?" · Cantidad: "+esc(r.n):""}${r.u?' · <span class="ru">Urgente</span>':""}</small>
-${r.no?`<p class="rnote">${esc(r.no)}</p>`:""}${r.rs?`<p class="rnote rresp">Administrador: ${esc(r.rs)}</p>`:""}
+${r.no?`<p class="rnote">${esc(r.no)}</p>`:""}${r.rs?`<p class="rnote rresp">Administrador: ${esc(r.rs)}</p>`:""}${admin&&r.es==="g"?`<p class="rnote rgasto">Gasto: <b>${pesos(r.g)}</b>${r.pv?" · "+esc(r.pv):""}${r.gn?" · "+esc(r.gn):""}</p>`:""}${admin&&r.es==="c"?`<p class="rnote rresp">Recibido por la tienda. Falta capturar el gasto para cerrarlo.</p>`:""}
 <small>Pidió ${esc(r.por||"")} · ${esc(fdate(ymd(r.cr)))}${r.fe?" · Para el "+esc(fdate(r.fe)):""}</small>${act?`<div class="iac">${act}</div>`:""}</li>`}).join("")||`<li class="empty">${rf==="o"?(admin?"No hay requerimientos abiertos.":"No tienes requerimientos abiertos. Toca “+ Nuevo requerimiento” para pedir algo."):"Aún no hay requerimientos cerrados."}</li>`}</ul>
 ${admin&&all.length?`<button type="button" class="btn2" id="rcsv" style="width:100%">Copiar requerimientos para Excel</button>`:""}`;
 }
@@ -1278,14 +1280,19 @@ function openReq(){openSheet(`<div class="dh"><h2>Nuevo requerimiento</h2><butto
 <label for="rno">Nota (opcional)</label><textarea id="rno" name="no" rows="2" maxlength="300" placeholder="Detalles, medidas, marca…"></textarea>
 <label class="rchk"><input type="checkbox" name="u"> Es urgente</label>
 <button class="btn" type="submit">Enviar requerimiento</button></form>`)}
-function rcsv(){const q=v=>`"${String(v??"").replace(/"/g,'""')}"`,o=["Fecha,Tienda,Tipo,Qué,Cantidad,Para cuándo,Urgente,Estado,Pidió,Nota,Respuesta"];
-  for(const r of reqs())o.push([ymd(r.cr),STORES[r.k],RTC[r.tp],r.q,r.n,r.fe||"",r.u?"Sí":"",(REST[r.es]||REST.p)[1],r.por,r.no,r.rs].map(q).join(","));return o.join("\n")}
+function rcsv(){const q=v=>`"${String(v??"").replace(/"/g,'""')}"`,o=["Fecha,Tienda,Tipo,Qué,Cantidad,Para cuándo,Urgente,Estado,Pidió,Nota,Respuesta,Gasto,Proveedor,Nota del gasto,Cerrado"];
+  for(const r of reqs())o.push([ymd(r.cr),STORES[r.k],RTC[r.tp],r.q,r.n,r.fe||"",r.u?"Sí":"",(REST[r.es]||REST.p)[1],r.por,r.no,r.rs,r.es==="g"?(+r.g).toFixed(2):"",r.pv,r.gn,r.hg?ymd(r.hg):""].map(q).join(","));return o.join("\n")}
 $("req").addEventListener("click",e=>{const t=e.target;
   if(t.id==="rnew"){openReq();return}
   if(t.id==="rcsv"){copyText(rcsv(),"Requerimientos copiados para Excel");return}
   const f=t.closest("[data-rf]");if(f){rf=f.dataset.rf;renderReq();return}
   const a=t.closest("[data-ra]");if(!a)return;const r=edits["__req:"+a.dataset.ra];if(!r)return;const s=a.dataset.s;
   if(s==="r"){openSheet(`<div class="dh"><h2>Rechazar requerimiento</h2><button class="x" id="dx" type="button" aria-label="Cerrar">×</button></div><form class="frm" id="frej" data-id="${esc(r.id)}"><p>${esc(r.q)} · ${esc(STORES[r.k])}</p><label for="rrs">Motivo</label><input id="rrs" name="rs" required maxlength="200" placeholder="Ej. ya se envió la semana pasada"><button class="btn" type="submit">Rechazar</button></form>`);return}
+  if(s==="g"){openSheet(`<div class="dh"><h2>Capturar gasto</h2><button class="x" id="dx" type="button" aria-label="Cerrar">×</button></div><form class="frm" id="fgas" data-id="${esc(r.id)}"><p><b>${esc(r.q)}</b> · ${esc(STORES[r.k])}${r.n?" · "+esc(r.n):""}</p>
+<label for="rgm">¿Cuánto costó cumplirlo?</label><div class="cmoney"><span>$</span><input id="rgm" name="g" inputmode="decimal" required placeholder="0.00"></div>
+<label for="rgp">Proveedor o lugar de compra (opcional)</label><input id="rgp" name="pv" maxlength="80">
+<label for="rgn">Nota (opcional)</label><input id="rgn" name="gn" maxlength="200" placeholder="Ej. incluye envío">
+<p class="err" id="rgerr" role="alert"></p><button class="btn" type="submit">Guardar gasto y cerrar</button></form>`);return}
   if((s==="x"||s==="c")&&!a.dataset.ok){a.dataset.ok=1;a.textContent=s==="x"?"¿Cancelar?":"Confirmar recibido";return}
   rput({...r,es:s,[s==="a"?"ha":s==="e"?"he":s==="c"?"hc":"hx"]:Date.now()});renderReq();toast({a:"Requerimiento aprobado",e:"Marcado como enviado",c:"Marcado como recibido",x:"Requerimiento cancelado"}[s]);
 });
@@ -1293,6 +1300,9 @@ $("panel").addEventListener("submit",e=>{
   if(e.target.id==="freq"){e.preventDefault();const f=e.target;
     rput({id:"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),k:tienda,tp:f.tp.value,q:f.q.value.trim(),n:f.n.value.trim(),fe:f.fe.value,no:f.no.value.trim(),u:f.u.checked?1:0,es:"p",por:(persona?persona+" · ":"")+ROLES[role].t,cr:Date.now()});
     shut();rf="o";renderReq();toast("Requerimiento enviado")}
+  if(e.target.id==="fgas"){e.preventDefault();const f=e.target,r=edits["__req:"+f.dataset.id],g=cnum(f.g.value);
+    if(isNaN(g)||g<=0){$("rgerr").textContent="Escribe el monto del gasto, por ejemplo 350.50.";return}
+    if(r){rput({...r,es:"g",g,pv:f.pv.value.trim(),gn:f.gn.value.trim(),hg:Date.now()});shut();renderReq();toast("Gasto guardado. Requerimiento cerrado")}}
   if(e.target.id==="frej"){e.preventDefault();const r=edits["__req:"+e.target.dataset.id];if(r){rput({...r,es:"r",rs:e.target.rs.value.trim(),hr:Date.now()});shut();renderReq();toast("Requerimiento rechazado")}}
 });
 

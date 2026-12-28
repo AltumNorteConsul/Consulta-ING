@@ -677,6 +677,7 @@ function rowsOf(t){
   return rows.filter(r=>r.some(x=>x.trim()));
 }
 const storeIx=s=>{s=norm(s);return s.startsWith("juar")?0:s.startsWith("jugu")?1:s.startsWith("macro")?2:-1};
+let csvPr=[];
 function applyCSV(t,list,only=-1){
   const rows=rowsOf(t),head=rows.shift().map(h=>norm(h).replace(/[^a-z]/g,""));
   const c=n=>head.findIndex(h=>h.startsWith(n));
@@ -687,11 +688,11 @@ function applyCSV(t,list,only=-1){
   for(const r of rows){
     const s=storeIx(r[I.t]);if(s<0||(only>=0&&s!==only))continue;st=s;
     const code=String(r[I.k]||"").trim();if(!code||got.has(code))continue;got.add(code);
-    let i=map.get(code);
+    let i=map.get(code),nuevo=!i;
     if(!i){i={codigo:code,nombre:String(r[I.p]||code).trim().replace(/\s+/g," "),precio:0,mayoreo:0,dep:"Sin sección",q:[null,null,null],min:[0,0,0],zona:""};map.set(code,i);list.push(i)}
     i.q[s]=num(r[I.q])||0;i.min[s]=num(r[I.m])||0;
     if(s===2)i.zona=String(r[I.d]||"");else if(i.dep==="Sin sección")i.dep=depName(r[I.d]);
-    const v=I.v>=0?num(r[I.v]):null,y=I.y>=0?num(r[I.y]):null;if(v)i.precio=v;if(y)i.mayoreo=y;
+    const v=I.v>=0?num(r[I.v]):null,y=I.y>=0?num(r[I.y]):null;if(nuevo){if(v)i.precio=v;if(y)i.mayoreo=y}else if(v||y)csvPr.push([s,code,v,y]);
   }
   if(st<0)throw 0;
   for(const i of list)if(!got.has(i.codigo))i.q[st]=null;
@@ -699,7 +700,7 @@ function applyCSV(t,list,only=-1){
 }
 $("file").addEventListener("change",async e=>{const fs=[...e.target.files];if(!fs.length||!mgr)return;
   const list=baseList().map(i=>({...i,q:[...i.q],min:[...i.min]})),done=[];
-  try{for(const f of fs)done.push(applyCSV(await f.text(),list,isV()?tienda:-1));custom={name:"Actualizado "+new Date().toLocaleDateString("es-MX"),items:list.map(({ps,ed,...r})=>r)};store("precios-inv-v2",custom);{const now=Date.now(),ks=isV()?[tienda]:[0,1,2];for(const[key,v]of Object.entries(edits)){if(key.startsWith("__")||v.x||v.del||v.q==null)continue;const[k]=ekey(key);if(ks.includes(k)){const{q,...rest}=v;edits[key]={...rest,t:now}}}store("precios-cambios",edits);syncNow()}rebuild();fillDeps();go();toast("Actualizado: "+done.join(", "))}
+  csvPr=[];try{for(const f of fs)done.push(applyCSV(await f.text(),list,isV()?tienda:-1));custom={name:"Actualizado "+new Date().toLocaleDateString("es-MX"),items:list.map(({ps,ed,...r})=>r)};store("precios-inv-v2",custom);{const now=Date.now(),ks=isV()?[tienda]:[0,1,2];for(const[key,v]of Object.entries(edits)){if(key.startsWith("__")||v.x||v.del||v.q==null)continue;const[k]=ekey(key);if(ks.includes(k)){const{q,...rest}=v;edits[key]={...rest,t:now}}}for(const[s,code,v,y]of csvPr){if(!ks.includes(s))continue;const key=s+"|"+code,cur=edits[key]&&!edits[key].x&&!edits[key].del?edits[key]:{},b=byCode(code),bp=b&&b.ps&&b.ps[s]?b.ps[s]:b||{};if((v&&v!==bp.precio)||(y&&y!==bp.mayoreo)){const{q,...rest}=cur;edits[key]={...rest,...(v?{precio:v}:{}),...(y?{mayoreo:y}:{}),t:now}}}store("precios-cambios",edits);syncNow()}rebuild();fillDeps();go();toast("Actualizado: "+done.join(", "))}
   catch(x){toast("No se pudo leer. Usa el CSV de Ventas ING con la columna Tienda.")}
   e.target.value=""});
 $("reset").addEventListener("click",()=>{custom=null;rebuild();try{localStorage.removeItem("precios-inv-v2")}catch(x){}fillDeps();go();toast("Inventario original restaurado")});
@@ -1466,7 +1467,7 @@ function xBook(sheets){const ns=sheets.map((s,i)=>[s.name.replace(/[\\\/?*\[\]:]
   ["xl/styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="#,##0"/></numFmts><fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF0F3D4A"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFB91C1C"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF92400E"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F3D4A"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]];
   sheets.forEach((s,i)=>files.push([`xl/worksheets/sheet${i+1}.xml`,s.xml]));
   return zipStore(files)}
-function invRows(k){const pr=i=>i.ps&&i.ps[k]&&i.ps[k].precio>0?i.ps[k]:{precio:i.precio,mayoreo:i.mayoreo};
+function invRows(k){const pr=i=>{const e=i.ps&&i.ps[k]||{},b=tienda===k?{}:i;return{precio:e.precio>0?e.precio:(b.precio!=null?b.precio:i.precio),mayoreo:e.mayoreo!=null?e.mayoreo:(b.mayoreo!=null?b.mayoreo:i.mayoreo)}};
   return items.filter(i=>i.q[k]!=null).map(i=>{const q=i.q[k]||0,m=i.min[k]||0,p=pr(i),pv=p.precio>0?p.precio:null;
     return[i.codigo,i.nombre,k===2?(zonaTxt(i.zona)||"Sin ubicación"):i.dep,q,m||null,pv,p.mayoreo>0?p.mayoreo:null,pv!=null?Math.round(q*pv*100)/100:null,q<=0?"Agotado":m>0&&q<=m?"Bajo mínimo":"Con existencia"]}).sort((a,b)=>String(a[2]).localeCompare(String(b[2]),"es")||String(a[1]).localeCompare(String(b[1]),"es"))}
 function invExcel(){const ks=admin?[0,1,2]:[tienda],hoy=ymd(Date.now()),sheets=[];

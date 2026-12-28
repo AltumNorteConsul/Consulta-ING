@@ -1227,7 +1227,7 @@ function renderInv(){
   const boxes=`<div class="ibar"><button type="button" class="ibtn" id="iadd">+ Agregar producto</button><button type="button" class="ibtn2" id="icsv">Cargar CSV</button></div>`;
   if(cnt&&cnt.k===tienda&&!cnt.cods.length){cnt=null;saveCnt()}
   if(cnt&&(cnt.k===tienda||isV())){if(isV()&&cnt.k!==tienda){cnt=null;saveCnt()}else{el.innerHTML=cntView();return}}
-  if(tienda<0){el.innerHTML=boxes+`<div class="ccard"><b>Elige una tienda</b><p class="hint">Arriba, toca Juárez, Juguetería o MacroPlaza para ver y ajustar su inventario. Cada tienda se maneja por separado.</p></div>`+mermaPanel();mvBoxes();return}
+  if(tienda<0){el.innerHTML=boxes+`<div class="ccard"><b>Elige una tienda</b><p class="hint">Arriba, toca Juárez, Juguetería o MacroPlaza para ver y ajustar su inventario. Cada tienda se maneja por separado.</p></div>`+mermaPanel()+xlsCard();mvBoxes();return}
   const w=norm(iq).split(/\s+/).filter(Boolean);
   const all=items.filter(i=>i.q[tienda]!=null);
   const ago=all.filter(i=>(i.q[tienda]||0)<=0).length,lo=all.filter(lowI).length;
@@ -1242,7 +1242,7 @@ function renderInv(){
 ${l.length>ishown?`<button type="button" class="btn2" id="imore" style="width:100%">Mostrar más (${qty(l.length-ishown)})</button>`:""}
 <h2 class="ch2">Cambios recientes</h2><div id="invChg"></div>
 <details class="ccard"><summary><b>Cargar inventario desde Ventas ING</b></summary><div id="invImp"></div></details>
-<section class="ccard xls"><b>Excel del inventario</b><p class="hint">${admin?"Las 3 tiendas, una hoja por tienda y un resumen.":"Todo el inventario de "+esc(STORES[tienda])+"."} Con clave, producto, sección, existencia, mínimo, precios y valor a precio de venta.</p><button type="button" class="ibtn" id="xlsBtn" style="width:100%">Descargar Excel</button></section>`;
+${xlsCard()}`;
   mvBoxes();
 }
 function mvBoxes(){const c=$("chg"),m=$("impBox");if($("invChg")&&c)$("invChg").appendChild(c);if($("invImp")&&m)$("invImp").appendChild(m)}
@@ -1481,6 +1481,7 @@ async function descargarExcel(){let x;try{x=invExcel()}catch(e){toast("No se pud
   if(AB&&typeof AB.archivo==="function"){const b=new Uint8Array(await x.blob.arrayBuffer());let s="";for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));AB.archivo(x.name,btoa(s));return}
   if(AB){toast("Para descargar el Excel instala la versión 19 de la app");return}
   const u=URL.createObjectURL(x.blob),a=document.createElement("a");a.href=u;a.download=x.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("Excel descargado")}
+const xlsCard=()=>`<section class="ccard xls"><b>Excel del inventario</b><p class="hint">${admin?"Las 3 tiendas, una hoja por tienda y un resumen.":"Todo el inventario de "+esc(STORES[tienda])+"."} Con clave, producto, sección, existencia, mínimo, precios y valor a precio de venta.</p><button type="button" class="ibtn" id="xlsBtn" style="width:100%">Descargar Excel</button></section>`;
 function mermaPanel(){
   const sup=!admin,mine=mb.filter(x=>x.k===tienda);
   const W=mermas().filter(m=>admin||m.k===tienda);

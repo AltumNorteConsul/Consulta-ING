@@ -361,7 +361,7 @@ body.mgr .newp#newp{display:none}
 .tscroll{overflow-x:auto}.ptab th,.ptab td{text-align:center;padding:8px 4px}.ptab th:first-child,.ptab td:first-child{text-align:left}.ptab td small{display:block;color:var(--mute)}
 .pbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.pdq{background:none;border:0;color:#b91c1c;font:700 14px "Atkinson Hyperlegible",system-ui,sans-serif;padding:6px 0;cursor:pointer;min-height:36px;text-align:left}
 .ptx{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font:500 16px "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--ink);margin-top:4px}
-</style>
+.plim{margin-top:14px}.plim label{display:block;font-weight:700;margin-bottom:6px;color:var(--ink)}.plim div{display:flex;gap:8px}.plim input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 10px;font:600 16px "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--ink)}p.mlim span{display:block}</style>
 </head>
 <body>
 <header class="top"><div class="in">
@@ -1541,12 +1541,13 @@ let pedSel="",pedQ="",pedDr=load("precios-pedido-borr",{});
 const pdSave=()=>store("precios-pedido-borr",pedDr);
 const pdDr=id=>pedDr[id]||(pedDr[id]={l:(pres(id,tienda)||{}).l?pres(id,tienda).l.map(x=>[...x]):[],no:(pres(id,tienda)||{}).no||""});
 const vence=p=>p.lim&&p.lim<ymd(Date.now());
+const faltan=p=>{if(!p.lim)return"";const n=Math.round((new Date(p.lim+"T12:00:00")-new Date(ymd(Date.now())+"T12:00:00"))/864e5);return n<0?"fecha límite vencida":n===0?"vence hoy":n===1?"vence mañana":"faltan "+n+" días"};
 function pedCard(){if(!mgr)return"";
   if(admin){const l=peds().filter(p=>p.es!=="c");const n=l.length;
     return`<a class="dcard ccut avc" href="#pedidos"><div class="hd"><span>Pedidos a proveedor</span>${n?`<span class="lvl b">${n} abiertos</span>`:""}</div><p class="hint" style="margin:4px 0 0">${n?l.slice(0,2).map(p=>esc(p.prov)+": "+(p.to||[]).filter(k=>pres(p.id,k)&&pres(p.id,k).env).length+" de "+(p.to||[]).length+" tiendas respondieron").join("<br>"):"Pide a tus supervisores qué productos necesitan para tu próximo pedido."}</p></a>`}
-  const l=peds().filter(p=>pedMio(p)&&p.es!=="c"),pend=l.filter(p=>!(pres(p.id,tienda)||{}).env);
+  const l=peds().filter(p=>pedMio(p)&&p.es!=="c"),pend=l.filter(p=>!(pres(p.id,tienda)||{}).env&&!vence(p));
   if(!l.length)return"";
-  return`<a class="dcard ccut avc${pend.length?" pedurg":""}" href="#pedidos"><div class="hd"><span>Pedidos a proveedor</span>${pend.length?`<span class="lvl xr">${pend.length} por responder</span>`:`<span class="lvl e">Respondidos</span>`}</div><p class="hint" style="margin:4px 0 0">${pend.length?pend.slice(0,2).map(p=>esc(p.prov)+(p.lim?" · responde antes del "+esc(fdate(p.lim)):"")).join("<br>"):"Ya enviaste lo que necesitas."}</p></a>`}
+  return`<a class="dcard ccut avc${pend.length?" pedurg":""}" href="#pedidos"><div class="hd"><span>Pedidos a proveedor</span>${pend.length?`<span class="lvl xr">${pend.length} por responder</span>`:l.some(p=>!(pres(p.id,tienda)||{}).env)?`<span class="lvl">Fecha vencida</span>`:`<span class="lvl e">Respondidos</span>`}</div><p class="hint" style="margin:4px 0 0">${pend.length?pend.slice(0,2).map(p=>esc(p.prov)+(p.lim?" · límite "+esc(fdate(p.lim))+" ("+faltan(p)+")":"")).join("<br>"):l.some(p=>!(pres(p.id,tienda)||{}).env)?"No se envió a tiempo. Pide al administrador que amplíe la fecha.":"Ya enviaste lo que necesitas."}</p></a>`}
 function pedLines(p){return(p.to||[]).map(k=>({k,r:pres(p.id,k)})).filter(x=>x.r&&x.r.env)}
 function pedTotales(p){const m=new Map();for(const{k,r}of pedLines(p))for(const x of r.l){const key=x[0]||("libre:"+x[1].toUpperCase());let o=m.get(key);if(!o){o={c:x[0],n:x[1],q:[0,0,0],no:[]};m.set(key,o)}o.q[k]+=+x[2]||0;if(x[3])o.no.push(STORES[k]+": "+x[3])}
   return[...m.values()].sort((a,b)=>a.n.localeCompare(b.n,"es"))}
@@ -1560,16 +1561,17 @@ function renderPedidos(){const el=$("peds");if(!el)return;if(!mgr){el.innerHTML=
   if(!p){pedSel="";const l=peds().filter(x=>admin||pedMio(x));
     el.innerHTML=(admin?`<button type="button" class="ibtn" id="pnew" style="width:100%;margin-bottom:12px">+ Nuevo pedido a proveedor</button>`:"")+
     `<ul class="rlist">${l.map(x=>{const resp=(x.to||[]).filter(k=>pres(x.id,k)&&pres(x.id,k).env).length,mine=!admin&&(pres(x.id,tienda)||{}).env;
-      return`<li class="avli pedli"><button type="button" class="pedop" data-po="${esc(x.id)}"><div class="hd"><b>${esc(x.prov)}</b>${x.es==="c"?`<span class="lvl">Cerrado</span>`:admin?`<span class="lvl ${resp===(x.to||[]).length?"e":"m"}">${resp} de ${(x.to||[]).length} respondieron</span>`:mine?`<span class="lvl e">Enviado</span>`:`<span class="lvl xr">Por responder</span>`}</div>
-<small>${x.lim?"Responder antes del "+esc(fdate(x.lim))+" · ":""}Lanzado ${esc(fdate(ymd(x.env)))}${admin?" · "+esc((x.to||[]).map(k=>STORES[k]).join(", ")):""}</small></button></li>`}).join("")||`<li class="empty">${admin?"Aún no hay pedidos. Toca “+ Nuevo pedido a proveedor” para pedir a tus supervisores lo que necesitan.":"No hay pedidos abiertos para "+esc(STORES[tienda])+"."}</li>`}</ul>`;return}
-  const head=`<button type="button" class="rback pback" id="pback">‹ Todos los pedidos</button><section class="ccard"><div class="hd2"><b class="pt">${esc(p.prov)}</b>${p.es==="c"?`<span class="lvl">Cerrado</span>`:""}</div>${p.no?`<p class="rnote">${esc(p.no).replace(/\n/g,"<br>")}</p>`:""}<small class="hint">${p.lim?"Responder antes del "+esc(fdl(p.lim))+(vence(p)&&p.es!=="c"?" · fecha vencida":"")+" · ":""}Lanzado ${esc(fdate(ymd(p.env)))}</small></section>`;
+      return`<li class="avli pedli"><button type="button" class="pedop" data-po="${esc(x.id)}"><div class="hd"><b>${esc(x.prov)}</b>${x.es==="c"?`<span class="lvl">Cerrado</span>`:admin?`<span class="lvl ${resp===(x.to||[]).length?"e":"m"}">${resp} de ${(x.to||[]).length} respondieron</span>`:mine?`<span class="lvl e">Enviado</span>`:vence(x)?`<span class="lvl">Sin responder · venció</span>`:`<span class="lvl xr">Por responder</span>`}</div>
+<small>${x.lim?"Límite "+esc(fdate(x.lim))+(x.es!=="c"?" ("+faltan(x)+")":"")+" · ":""}Lanzado ${esc(fdate(ymd(x.env)))}${admin?" · "+esc((x.to||[]).map(k=>STORES[k]).join(", ")):""}</small></button></li>`}).join("")||`<li class="empty">${admin?"Aún no hay pedidos. Toca “+ Nuevo pedido a proveedor” para pedir a tus supervisores lo que necesitan.":"No hay pedidos abiertos para "+esc(STORES[tienda])+"."}</li>`}</ul>`;return}
+  const head=`<button type="button" class="rback pback" id="pback">‹ Todos los pedidos</button><section class="ccard"><div class="hd2"><b class="pt">${esc(p.prov)}</b>${p.es==="c"?`<span class="lvl">Cerrado</span>`:""}</div>${p.no?`<p class="rnote">${esc(p.no).replace(/\n/g,"<br>")}</p>`:""}<small class="hint">${p.lim?"Fecha límite: "+esc(fdl(p.lim))+(p.es!=="c"?" ("+faltan(p)+")":"")+" · ":""}Lanzado ${esc(fdate(ymd(p.env)))}</small></section>`;
   if(admin){const ks=p.to||[],t=pedTotales(p);
     el.innerHTML=head+`<h3 class="ch3">Respuestas</h3><ul class="pst">${ks.map(k=>{const r=pres(p.id,k);return`<li><b>${esc(STORES[k])}</b>${r&&r.env?`<span class="mchip ok">✓ ${esc(fds(ymd(r.env)))} · ${r.l.length} productos</span>`:`<span class="mchip ${vence(p)?"late":"pend"}">${vence(p)?"No respondió":"Pendiente"}</span>`}${r&&r.env&&r.no?`<small>${esc(r.no)}</small>`:""}</li>`}).join("")}</ul>
 <h3 class="ch3">Total por producto (${t.length})</h3>${t.length?`<div class="tscroll"><table class="sc ctab ptab"><thead><tr><th>Producto</th>${ks.map(k=>`<th>${esc(STORES[k].replace("MacroPlaza","Macro"))}</th>`).join("")}<th>Total</th></tr></thead><tbody>${t.map(o=>`<tr><td>${esc(o.n)}${o.no.length?`<small>${esc(o.no.join(" · "))}</small>`:""}</td>${ks.map(k=>`<td>${o.q[k]||""}</td>`).join("")}<td><b>${qty(ks.reduce((s,k)=>s+o.q[k],0))}</b></td></tr>`).join("")}</tbody></table></div>
 <div class="pbtns"><button type="button" class="ibtn" id="pxls">Descargar Excel</button><button type="button" class="btn2" id="pcsv">Copiar para Excel</button></div>`:`<p class="hint">Todavía no hay respuestas de las tiendas.</p>`}
+<form class="plim" id="plim"><label for="plimd">Fecha límite para los supervisores</label><div><input id="plimd" type="date" value="${esc(p.lim||"")}"><button type="submit" class="btn2">Cambiar</button></div></form>
 <div class="iac" style="margin-top:14px">${p.es==="c"?`<button type="button" data-pes="a">Reabrir pedido</button>`:`<button type="button" data-pes="c">Cerrar pedido</button>`}<button type="button" class="idel" id="pdel">Borrar</button></div>`;return}
-  const r=pres(p.id,tienda),abierto=p.es!=="c";
-  if(r&&r.env&&!pedDr[p.id+"!e"]||!abierto){el.innerHTML=head+`<h3 class="ch3">${r&&r.env?"Lo que enviaste el "+esc(fdl(ymd(r.env))):"No enviaste respuesta"}</h3>${r&&r.env?`<ul class="pst">${r.l.map(x=>`<li><b>${esc(x[1])}</b><span class="mchip ok">${qty(+x[2]||0)}</span>${x[3]?`<small>${esc(x[3])}</small>`:""}</li>`).join("")}</ul>${r.no?`<p class="rnote">${esc(r.no)}</p>`:""}`:""}${abierto?`<button type="button" class="btn2" id="pedit" style="width:100%;margin-top:12px">Cambiar mi respuesta</button>`:`<p class="hint">Este pedido ya se cerró.</p>`}`;return}
+  const r=pres(p.id,tienda),abierto=p.es!=="c"&&!vence(p);
+  if(r&&r.env&&!pedDr[p.id+"!e"]||!abierto){el.innerHTML=head+`<h3 class="ch3">${r&&r.env?"Lo que enviaste el "+esc(fdl(ymd(r.env))):"No enviaste respuesta"}</h3>${r&&r.env?`<ul class="pst">${r.l.map(x=>`<li><b>${esc(x[1])}</b><span class="mchip ok">${qty(+x[2]||0)}</span>${x[3]?`<small>${esc(x[3])}</small>`:""}</li>`).join("")}</ul>${r.no?`<p class="rnote">${esc(r.no)}</p>`:""}`:""}${abierto?`<button type="button" class="btn2" id="pedit" style="width:100%;margin-top:12px">Cambiar mi respuesta</button>`:(p.es==="c"?`<p class="hint">Este pedido ya se cerró.</p>`:`<p class="mlim urg"><b>La fecha límite ya pasó</b><span>Ya no puedes enviar ni cambiar tu respuesta. Si aún necesitas algo, pide al administrador que amplíe la fecha.</span></p>`)}`;return}
   const d=pdDr(p.id),w=norm(pedQ).split(/\s+/).filter(Boolean),en=new Set(d.l.map(x=>x[0]).filter(Boolean));
   const sug=items.filter(i=>i.q[tienda]!=null&&!en.has(i.codigo)&&((i.q[tienda]||0)<=0||(i.min[tienda]>0&&i.q[tienda]<=i.min[tienda]))).sort((a,b)=>(a.q[tienda]||0)-(b.q[tienda]||0)).slice(0,8);
   const res=w.length?items.filter(i=>i.q[tienda]!=null&&!en.has(i.codigo)&&w.every(x=>norm(i.nombre+" "+i.codigo).includes(x))).slice(0,6):[];
@@ -1586,7 +1588,7 @@ ${d.l.length?`<h3 class="ch3">Tu pedido (${d.l.length})</h3><ul class="ilist">${
 function openPed(){openSheet(`<div class="dh"><h2>Nuevo pedido a proveedor</h2><button class="x" id="dx" type="button" aria-label="Cerrar">×</button></div>
 <form class="frm" id="fped"><p class="hint">Cada supervisor te enviará qué productos y cuántos necesita.</p><label for="ppv">Proveedor</label><input id="ppv" name="prov" required maxlength="60" placeholder="Ej. Viveros del Sur">
 <label for="ppn">Nota para los supervisores (opcional)</label><textarea id="ppn" name="no" maxlength="500" rows="3" placeholder="Ej. Solo plantas de interior y macetas"></textarea>
-<label for="ppl">Responder antes del</label><input id="ppl" name="lim" type="date" value="${addD(ymd(Date.now()),2)}">
+<label for="ppl">Fecha límite para que los supervisores envíen</label><input id="ppl" name="lim" type="date" required min="${ymd(Date.now())}" value="${addD(ymd(Date.now()),2)}">
 <label>Tiendas</label><div class="avchk">${STORES.map((s,k)=>`<label><input type="checkbox" name="to" value="${k}" checked> ${esc(s)}</label>`).join("")}</div>
 <p class="err" id="pperr" role="alert"></p><button class="btn" type="submit">Enviar a supervisores</button></form>`)}
 const pput=(k,v)=>{v.t=Date.now();edits[k]=v;store("precios-cambios",edits);syncNow()};
@@ -1613,6 +1615,7 @@ document.addEventListener("input",e=>{const t=e.target;
   if(t.dataset.pn!=null){pdDr(pedSel).l[+t.dataset.pn][3]=t.value;pdSave();return}
   if(t.dataset.pv!=null){const v=parseInt(t.value,10);if(v>0){pdDr(pedSel).l[+t.dataset.pv][2]=v;pdSave()}return}
   if(t.id==="pno"){pdDr(pedSel).no=t.value;pdSave()}});
+document.addEventListener("submit",e=>{if(e.target.id!=="plim")return;e.preventDefault();const p=edits["__ped:"+pedSel],v=$("plimd").value;if(!p||!v)return;pput("__ped:"+pedSel,{...p,lim:v});renderPedidos();toast("Fecha límite: "+fdate(v))});
 $("panel").addEventListener("submit",e=>{if(e.target.id!=="fped")return;e.preventDefault();const f=e.target;
   const to=[...f.querySelectorAll('[name=to]:checked')].map(x=>+x.value);if(!to.length){$("pperr").textContent="Elige al menos una tienda.";return}
   const id="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);

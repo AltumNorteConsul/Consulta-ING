@@ -346,6 +346,10 @@ body.mgr .newp#newp{display:none}
 .mli{align-items:flex-start!important}.mli select,.mli .mnote{display:block;width:100%;margin-top:6px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:500 14px "Atkinson Hyperlegible",system-ui,sans-serif;background:#fff;color:var(--ink)}
 .mdel{margin-top:6px;min-height:36px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:#fff;color:#b8402c;font:700 13px "Atkinson Hyperlegible",system-ui,sans-serif;cursor:pointer}
 #mBox summary b{font:700 17px var(--fd);color:var(--ink)}#mBox .isrch{margin-bottom:0}
+.mlim{margin:10px 0 4px;padding:12px 14px;border-radius:12px;background:var(--g3);border-left:4px solid var(--g2);color:var(--ink)}.mlim b{display:block;font-size:15px}.mlim span{display:block;font-size:14px;margin-top:2px}.mlim.urg{background:#fff4dc;border-left-color:#b45309}.mlim.ok{background:#e8f5ec;border-left-color:#15803d}
+.mcal{width:100%;border-collapse:separate;border-spacing:3px;margin-top:4px;font-size:14px;text-align:center}.mcal th{font-size:12px;color:var(--mute);font-weight:700}.mcal th.dom{color:#b45309}.mcal td{height:34px;border-radius:9px;background:#f4f6f6;color:var(--ink)}.mcal td.fut{color:#8a9699;background:#fafbfb}.mcal td.lim{box-shadow:inset 0 0 0 2px #b45309;font-weight:700}.mcal td.hoy{font-weight:800;text-decoration:underline}.mcal td.env{background:#15803d;color:#fff;font-weight:700}.mcal td.mst{background:none;font-weight:800;width:28px}
+.mst.ok{color:#15803d}.mst.pend{color:#92400e}.mst.late{color:#b91c1c}.mley{font-size:12px;color:var(--mute);margin:6px 0 0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.mley span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;font-size:11px;font-weight:700}.mley .env{background:#15803d;color:#fff}.mley .lim{box-shadow:inset 0 0 0 2px #b45309;color:var(--ink)}
+.mchip{display:inline-block;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}.mchip.ok{background:#e8f5ec;color:#166534}.mchip.pend{background:#fff4dc;color:#92400e}.mchip.late{background:#fde8e8;color:#991b1b}.madm{table-layout:fixed;width:100%}.madm th,.madm td{text-align:center;padding:8px 2px;font-size:13px}.madm th:first-child,.madm td:first-child{text-align:left;width:31%}.mchip{padding:3px 7px}
 </style>
 </head>
 <body>
@@ -1408,26 +1412,49 @@ const saveMb=()=>store("precios-merma",mb);
 const semIni=ms=>{const d=new Date(ms);d.setHours(12,0,0,0);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return ymd(d.getTime())};
 const mermas=()=>Object.entries(edits).filter(([k,v])=>k.startsWith("__merma:")&&!v.del).map(([,v])=>v).sort((a,b)=>(b.env||0)-(a.env||0));
 const mval=l=>l.reduce((s,x)=>{const i=byCode(x[0]);return s+(+x[2]||0)*(i&&i.precio>0?i.precio:0)},0);
+
+/* calendario de mermas: semana lun-dom, límite el domingo */
+const addD=(s,n)=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return ymd(d.getTime())};
+const fds=s=>new Date(s+"T12:00:00").toLocaleDateString("es-MX",{day:"numeric",month:"short"}).replace(".","");
+const fdl=s=>new Date(s+"T12:00:00").toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"});
+function mEnv(k,s){return mermas().filter(m=>m.k===k&&m.sem===s).map(m=>ymd(m.env)).sort()}
+function mStat(k,s){const hoy=semIni(Date.now()),e=mEnv(k,s);
+  if(e.length)return{c:"ok",t:"✓ "+fds(e[e.length-1]),d:e};
+  if(s===hoy)return{c:"pend",t:"Pendiente",d:[]};
+  return{c:"late",t:"Faltó",d:[]}}
+function mLimite(k){const s=semIni(Date.now()),dom=addD(s,6),hoy=ymd(Date.now()),e=mEnv(k,s);
+  const fal=Math.round((new Date(dom+"T12:00:00")-new Date(hoy+"T12:00:00"))/864e5);
+  const cuando=fal===0?"Hoy es el último día":fal===1?"Falta 1 día":"Faltan "+fal+" días";
+  if(e.length)return`<div class="mlim ok"><b>Mermas de esta semana enviadas el ${esc(fdl(e[e.length-1]))}</b><span>Si se pierde algo más, puedes enviarlo hasta el ${esc(fdl(dom))}.</span></div>`;
+  return`<div class="mlim${fal<=1?" urg":""}"><b>Fecha límite: ${esc(fdl(dom))}</b><span>${cuando}. Puedes enviarlas antes si ya las tienes.</span></div>`}
+function mCal(ks){const hoy=ymd(Date.now()),s0=semIni(Date.now()),f0=mermas().reduce((m,x)=>x.sem&&x.sem<m?x.sem:m,s0),W=[0,1,2,3,4,5].map(i=>addD(s0,-7*i)).filter(s=>s>=f0);
+  if(ks.length===1){const k=ks[0];
+    return`<h3 class="ch3">Calendario de envíos</h3><table class="mcal"><thead><tr><th>L</th><th>M</th><th>M</th><th>J</th><th>V</th><th>S</th><th class="dom">D</th><th></th></tr></thead><tbody>${W.map(s=>{const st=mStat(k,s);
+      return`<tr>${[0,1,2,3,4,5,6].map(i=>{const d=addD(s,i),env=st.d.includes(d);const cl=[env?"env":"",i===6?"lim":"",d===hoy?"hoy":"",d>hoy?"fut":""].filter(Boolean).join(" ");
+        return`<td class="${cl}" title="${esc(fdate(d))}${env?" · enviada":""}${i===6?" · fecha límite":""}">${+d.slice(8)}</td>`}).join("")}<td class="mst ${st.c}">${st.c==="ok"?"✓":st.c==="pend"?"…":"✕"}</td></tr>`}).join("")}</tbody></table>
+<p class="mley"><span class="env">1</span> Enviada <span class="lim">1</span> Domingo límite <span class="mst late">✕</span> Faltó</p>`}
+  return`<h3 class="ch3">Calendario de envíos</h3><table class="sc ctab madm"><thead><tr><th>Semana</th>${ks.map(k=>`<th>${esc(STORES[k].replace("MacroPlaza","Macro"))}</th>`).join("")}</tr></thead><tbody>${W.map(s=>`<tr><td>${esc(fds(s))} – ${esc(fds(addD(s,6)))}</td>${ks.map(k=>{const st=mStat(k,s);return`<td><span class="mchip ${st.c}">${esc(st.t)}</span></td>`}).join("")}</tr>`).join("")}</tbody></table>`}
 function mermaPanel(){
   const sup=!admin,mine=mb.filter(x=>x.k===tienda);
   const W=mermas().filter(m=>admin||m.k===tienda);
   const weeks=[...new Set(W.map(m=>m.sem))].slice(0,6);
   let body="";
   if(sup){const w=norm(mq).split(/\s+/).filter(Boolean),res=w.length?items.filter(i=>i.q[tienda]!=null&&w.every(x=>norm(i.nombre+" "+i.codigo).includes(x))).slice(0,6):[];
-    body+=`<p class="hint">Anota aquí lo que se perdió durante la semana. Al enviar, se descuenta de la existencia de ${esc(STORES[tienda])}.</p>
+    body+=mLimite(tienda)+`<p class="hint">Anota aquí lo que se perdió durante la semana. Al enviar, se descuenta de la existencia de ${esc(STORES[tienda])}.</p>
 <label class="isrch" style="margin-top:8px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="mq" type="search" placeholder="Buscar producto para agregar" value="${esc(mq)}" aria-label="Buscar producto para merma"></label>
 ${res.length?`<ul class="mres">${res.map(i=>`<li><button type="button" data-ma="${esc(i.codigo)}"><b>${esc(i.nombre)}</b><small>Existencia ${qty(i.q[tienda]||0)}</small><span>Agregar</span></button></li>`).join("")}</ul>`:w.length?`<p class="hint">No hay productos con esa búsqueda.</p>`:""}
 ${mine.length?`<h3 class="ch3">Mermas por enviar (${mine.length})</h3><ul class="ilist">${mine.map((x,j)=>`<li class="mli"><div class="inm"><b>${esc(x.n)}</b><select data-mm="${j}" aria-label="Motivo">${MMOT.map(m=>`<option${m===x.m?" selected":""}>${m}</option>`).join("")}</select><input class="mnote" data-mn="${j}" maxlength="120" placeholder="Nota (opcional)" value="${esc(x.o||"")}" aria-label="Nota"><button type="button" class="mdel" data-md="${j}">Quitar</button></div>
 <div class="iqb"><button type="button" data-mc="${j}" data-d="-1" aria-label="Restar uno">−</button><input class="iqv" data-mv="${j}" inputmode="numeric" value="${x.c}" aria-label="Cantidad de merma"><button type="button" data-mc="${j}" data-d="1" aria-label="Sumar uno">+</button></div></li>`).join("")}</ul>
 <button type="button" class="ibtn" id="msend" style="width:100%">Enviar mermas de la semana (${qty(mine.reduce((s,x)=>s+x.c,0))} piezas)</button>`:""}`}
+  body+=mCal(admin?[0,1,2]:[tienda]);
   if(weeks.length){body+=`<h3 class="ch3">${admin?"Mermas por semana":"Mermas enviadas"}</h3>`+weeks.map(s=>{const ms=W.filter(m=>m.sem===s);const ks=admin?[0,1,2]:[tienda];
     const fin=(()=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+6);return ymd(d.getTime())})();
     const rows=ks.map(k=>{const l=ms.filter(m=>m.k===k).flatMap(m=>m.l);return{k,l,p:l.reduce((a,x)=>a+(+x[2]||0),0),v:mval(l)}}).filter(r=>r.l.length);
-    return`<details class="ccard cdet"><summary><b>Semana del ${esc(fdate(s))}</b><span class="hint">${qty(rows.reduce((a,r)=>a+r.p,0))} piezas${admin?" · "+pesoT(rows.reduce((a,r)=>a+r.v,0)):""}</span></summary>
-${rows.map(r=>`<p class="hint" style="margin-top:8px"><b>${esc(STORES[r.k])}</b> · ${qty(r.p)} piezas${admin?" · valor a precio de venta "+pesoT(r.v):""}</p><table class="sc ctab"><thead><tr><th>Producto</th><th>Motivo</th><th>Cant.</th></tr></thead><tbody>${r.l.map(x=>`<tr><td>${esc(x[1])}${x[4]?`<small>${esc(x[4])}</small>`:""}</td><td><small style="color:var(--ink)">${esc(x[3])}</small></td><td>${qty(x[2])}</td></tr>`).join("")}</tbody></table>`).join("")}
+    return`<details class="ccard cdet"><summary><b>Semana del ${esc(fdate(s))}</b><span class="hint">${(n=>qty(n)+(n===1?" pieza":" piezas"))(rows.reduce((a,r)=>a+r.p,0))}${admin?" · "+pesoT(rows.reduce((a,r)=>a+r.v,0)):""}</span></summary>
+${rows.map(r=>`<p class="hint" style="margin-top:8px"><b>${esc(STORES[r.k])}</b> · ${qty(r.p)}${r.p===1?" pieza":" piezas"}${admin?" · valor a precio de venta "+pesoT(r.v):""}</p><table class="sc ctab"><thead><tr><th>Producto</th><th>Motivo</th><th>Cant.</th></tr></thead><tbody>${r.l.map(x=>`<tr><td>${esc(x[1])}${x[4]?`<small>${esc(x[4])}</small>`:""}</td><td><small style="color:var(--ink)">${esc(x[3])}</small></td><td>${qty(x[2])}</td></tr>`).join("")}</tbody></table>`).join("")}
 ${admin?`<button type="button" class="btn2" data-mx="${s}" style="width:100%;margin-top:10px">Copiar mermas de la semana para Excel</button>`:""}</details>`}).join("")}
   else if(admin)body+=`<p class="hint">Aún no hay mermas enviadas por los supervisores.</p>`;
-  return`<details class="ccard cdet" id="mBox"${mine.length||mq?" open":""}><summary><b>Mermas</b><span class="hint">${mine.length?mine.length+" por enviar":admin?"Por semana":"Registra lo que se pierde"}</span></summary>${body}</details>`;
+  return`<details class="ccard cdet" id="mBox"${mine.length||mq?" open":""}><summary><b>Mermas</b><span class="hint">${mine.length?mine.length+" por enviar":admin?"Por semana":mEnv(tienda,semIni(Date.now())).length?"Enviadas esta semana":"Límite el domingo"}</span></summary>${body}</details>`;
 }
 function mCSV(s){const q=v=>`"${String(v??"").replace(/"/g,'""')}"`,o=["Semana,Tienda,Producto,Clave,Motivo,Cantidad,Precio de venta,Valor,Nota,Envió"];
   for(const m of mermas().filter(m=>m.sem===s))for(const x of m.l){const i=byCode(x[0]),p=i&&i.precio>0?i.precio:0;o.push([s,STORES[m.k],x[1],x[0],x[3],x[2],p,(p*x[2]).toFixed(2),x[4]||"",m.por].map(q).join(","))}return o.join("\n")}

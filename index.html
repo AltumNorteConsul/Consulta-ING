@@ -112,11 +112,11 @@ nav a[aria-current=page]::before{content:"";position:absolute;top:0;left:30%;rig
 .dq output{min-width:60px;text-align:center;font:700 30px "Atkinson Hyperlegible",system-ui,sans-serif}
 .toast{position:fixed;left:50%;bottom:calc(var(--nav) + 80px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:9;background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;font-size:15px;max-width:calc(100% - 32px);transition:.2s}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-details{margin-top:28px;color:var(--mute);font-size:14px}
+#det{margin-top:28px;color:var(--mute);font-size:14px}.cdet{color:var(--ink);font-size:15px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
-details label{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:0 16px;border-radius:12px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer}
-details input{display:none}
-details button{min-height:44px;margin:8px 0 0 8px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;cursor:pointer}
+#det label,#invImp label{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:0 16px;border-radius:12px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer}
+#det label input,#invImp label input{display:none}
+#det button,#invImp button{min-height:44px;margin:8px 0 0 8px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;cursor:pointer}
 .tiendas{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;scrollbar-width:none}
 .tiendas button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid rgba(255,255,255,.45);background:transparent;color:#fff;font:600 15px "Atkinson Hyperlegible",system-ui,sans-serif;cursor:pointer}
 .tiendas button[aria-pressed=true]{background:#fff;color:var(--g);border-color:#fff}
@@ -342,6 +342,10 @@ body.mgr .newp#newp{display:none}
 .ctab td small{display:block;color:var(--mute);font-size:12px;font-weight:400}
 .ibtn:disabled{opacity:.45;cursor:default}
 #cntBox label.hint{display:block;background:none;color:var(--mute);padding:0;min-height:0;margin-top:10px;font-weight:600;border-radius:0}#cntBox label.rchk{display:flex!important;background:none;color:var(--ink);padding:0;min-height:44px;border-radius:0;font-weight:600}#cntBox summary b{font:700 17px var(--fd);color:var(--ink)}
+.mres{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px}.mres button{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit;color:var(--ink)}.mres small{grid-column:1;color:var(--mute)}.mres span{grid-row:1/3;grid-column:2;color:var(--g2);font-weight:700}
+.mli{align-items:flex-start!important}.mli select,.mli .mnote{display:block;width:100%;margin-top:6px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:500 14px "Atkinson Hyperlegible",system-ui,sans-serif;background:#fff;color:var(--ink)}
+.mdel{margin-top:6px;min-height:36px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:#fff;color:#b8402c;font:700 13px "Atkinson Hyperlegible",system-ui,sans-serif;cursor:pointer}
+#mBox summary b{font:700 17px var(--fd);color:var(--ink)}#mBox .isrch{margin-bottom:0}
 </style>
 </head>
 <body>
@@ -1219,14 +1223,14 @@ function renderInv(){
   const boxes=`<div class="ibar"><button type="button" class="ibtn" id="iadd">+ Agregar producto</button><button type="button" class="ibtn2" id="icsv">Cargar CSV</button></div>`;
   if(cnt&&cnt.k===tienda&&!cnt.cods.length){cnt=null;saveCnt()}
   if(cnt&&(cnt.k===tienda||isV())){if(isV()&&cnt.k!==tienda){cnt=null;saveCnt()}else{el.innerHTML=cntView();return}}
-  if(tienda<0){el.innerHTML=boxes+`<div class="ccard"><b>Elige una tienda</b><p class="hint">Arriba, toca Juárez, Juguetería o MacroPlaza para ver y ajustar su inventario. Cada tienda se maneja por separado.</p></div>`;mvBoxes();return}
+  if(tienda<0){el.innerHTML=boxes+`<div class="ccard"><b>Elige una tienda</b><p class="hint">Arriba, toca Juárez, Juguetería o MacroPlaza para ver y ajustar su inventario. Cada tienda se maneja por separado.</p></div>`+mermaPanel();mvBoxes();return}
   const w=norm(iq).split(/\s+/).filter(Boolean);
   const all=items.filter(i=>i.q[tienda]!=null);
   const ago=all.filter(i=>(i.q[tienda]||0)<=0).length,lo=all.filter(lowI).length;
   let l=all.filter(i=>w.every(x=>norm(i.nombre+" "+i.codigo).includes(x)));
   if(ifl==="a")l=l.filter(i=>(i.q[tienda]||0)<=0);if(ifl==="b")l=l.filter(lowI);
   const chip=(k,t)=>`<button type="button" data-if="${k}" aria-pressed="${ifl===k}">${t}</button>`;
-  el.innerHTML=boxes+`${lastCnt&&lastCnt.k===tienda?`<div class="ccard"><b>Conteo terminado: ${esc(lastCnt.nombre)}</b><p class="hint">Corregiste ${lastCnt.dif.length} productos en la app. Copia los ajustes para cargarlos también en Ventas ING.</p><button type="button" class="btn2" id="ccsv" style="width:100%;margin-top:8px">Copiar ajustes para Ventas ING</button></div>`:""}${cntPanel()}<div class="isum"><span><b>${qty(all.length)}</b> productos</span><span class="${ago?"bad":""}"><b>${qty(ago)}</b> agotados</span><span class="${lo?"lo":""}"><b>${qty(lo)}</b> bajo mínimo</span></div>
+  el.innerHTML=boxes+`${lastCnt&&lastCnt.k===tienda?`<div class="ccard"><b>Conteo terminado: ${esc(lastCnt.nombre)}</b><p class="hint">Corregiste ${lastCnt.dif.length} productos en la app. Copia los ajustes para cargarlos también en Ventas ING.</p><button type="button" class="btn2" id="ccsv" style="width:100%;margin-top:8px">Copiar ajustes para Ventas ING</button></div>`:""}${cntPanel()}${mermaPanel()}<div class="isum"><span><b>${qty(all.length)}</b> productos</span><span class="${ago?"bad":""}"><b>${qty(ago)}</b> agotados</span><span class="${lo?"lo":""}"><b>${qty(lo)}</b> bajo mínimo</span></div>
 <label class="isrch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="iq" type="search" placeholder="Buscar en ${esc(STORES[tienda])}" value="${esc(iq)}" aria-label="Buscar producto en el inventario"></label>
 <div class="cseg ifl" role="group" aria-label="Filtro">${chip("t","Todos")}${chip("a","Agotados")}${chip("b","Bajo mínimo")}</div>
 <ul class="ilist">${l.slice(0,ishown).map(i=>{const q=i.q[tienda]||0;return`<li><div class="inm"><b>${esc(i.nombre)}</b><small>${esc(i.codigo)}${i.min[tienda]>0?" · mínimo "+qty(i.min[tienda]):""}</small><div class="iac"><button type="button" data-ie="${esc(i.codigo)}">Editar</button><button type="button" data-ix="${esc(i.codigo)}" class="idel">Quitar</button></div></div>
@@ -1395,6 +1399,57 @@ $("inv").addEventListener("change",e=>{const t=e.target;
   const v=t.closest("[data-cv]");if(v&&cnt){const c=v.dataset.cv,s=v.value.trim();if(s===""){delete cnt.c[c];v.closest("li").classList.remove("cdone")}else{const n=Math.floor(+s);if(!isFinite(n)||n<0){v.value=cnt.c[c]??"";return}cnt.c[c]=n;v.value=n;v.closest("li").classList.add("cdone")}saveCnt();cntHead()}
 });
 $("inv").addEventListener("input",e=>{if(e.target.id==="cq"){cq=e.target.value;const p=e.target.selectionStart;renderInv();const n=$("cq");n.focus();try{n.setSelectionRange(p,p)}catch(x){}}});
+
+
+/* ---------- mermas ---------- */
+const MMOT=["Planta seca o muerta","Dañada o rota","Plaga o enfermedad","Faltante o robo","Otro"];
+let mb=load("precios-merma",[]),mq="";
+const saveMb=()=>store("precios-merma",mb);
+const semIni=ms=>{const d=new Date(ms);d.setHours(12,0,0,0);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return ymd(d.getTime())};
+const mermas=()=>Object.entries(edits).filter(([k,v])=>k.startsWith("__merma:")&&!v.del).map(([,v])=>v).sort((a,b)=>(b.env||0)-(a.env||0));
+const mval=l=>l.reduce((s,x)=>{const i=byCode(x[0]);return s+(+x[2]||0)*(i&&i.precio>0?i.precio:0)},0);
+function mermaPanel(){
+  const sup=!admin,mine=mb.filter(x=>x.k===tienda);
+  const W=mermas().filter(m=>admin||m.k===tienda);
+  const weeks=[...new Set(W.map(m=>m.sem))].slice(0,6);
+  let body="";
+  if(sup){const w=norm(mq).split(/\s+/).filter(Boolean),res=w.length?items.filter(i=>i.q[tienda]!=null&&w.every(x=>norm(i.nombre+" "+i.codigo).includes(x))).slice(0,6):[];
+    body+=`<p class="hint">Anota aquí lo que se perdió durante la semana. Al enviar, se descuenta de la existencia de ${esc(STORES[tienda])}.</p>
+<label class="isrch" style="margin-top:8px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="mq" type="search" placeholder="Buscar producto para agregar" value="${esc(mq)}" aria-label="Buscar producto para merma"></label>
+${res.length?`<ul class="mres">${res.map(i=>`<li><button type="button" data-ma="${esc(i.codigo)}"><b>${esc(i.nombre)}</b><small>Existencia ${qty(i.q[tienda]||0)}</small><span>Agregar</span></button></li>`).join("")}</ul>`:w.length?`<p class="hint">No hay productos con esa búsqueda.</p>`:""}
+${mine.length?`<h3 class="ch3">Mermas por enviar (${mine.length})</h3><ul class="ilist">${mine.map((x,j)=>`<li class="mli"><div class="inm"><b>${esc(x.n)}</b><select data-mm="${j}" aria-label="Motivo">${MMOT.map(m=>`<option${m===x.m?" selected":""}>${m}</option>`).join("")}</select><input class="mnote" data-mn="${j}" maxlength="120" placeholder="Nota (opcional)" value="${esc(x.o||"")}" aria-label="Nota"><button type="button" class="mdel" data-md="${j}">Quitar</button></div>
+<div class="iqb"><button type="button" data-mc="${j}" data-d="-1" aria-label="Restar uno">−</button><input class="iqv" data-mv="${j}" inputmode="numeric" value="${x.c}" aria-label="Cantidad de merma"><button type="button" data-mc="${j}" data-d="1" aria-label="Sumar uno">+</button></div></li>`).join("")}</ul>
+<button type="button" class="ibtn" id="msend" style="width:100%">Enviar mermas de la semana (${qty(mine.reduce((s,x)=>s+x.c,0))} piezas)</button>`:""}`}
+  if(weeks.length){body+=`<h3 class="ch3">${admin?"Mermas por semana":"Mermas enviadas"}</h3>`+weeks.map(s=>{const ms=W.filter(m=>m.sem===s);const ks=admin?[0,1,2]:[tienda];
+    const fin=(()=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+6);return ymd(d.getTime())})();
+    const rows=ks.map(k=>{const l=ms.filter(m=>m.k===k).flatMap(m=>m.l);return{k,l,p:l.reduce((a,x)=>a+(+x[2]||0),0),v:mval(l)}}).filter(r=>r.l.length);
+    return`<details class="ccard cdet"><summary><b>Semana del ${esc(fdate(s))}</b><span class="hint">${qty(rows.reduce((a,r)=>a+r.p,0))} piezas${admin?" · "+pesoT(rows.reduce((a,r)=>a+r.v,0)):""}</span></summary>
+${rows.map(r=>`<p class="hint" style="margin-top:8px"><b>${esc(STORES[r.k])}</b> · ${qty(r.p)} piezas${admin?" · valor a precio de venta "+pesoT(r.v):""}</p><table class="sc ctab"><thead><tr><th>Producto</th><th>Motivo</th><th>Cant.</th></tr></thead><tbody>${r.l.map(x=>`<tr><td>${esc(x[1])}${x[4]?`<small>${esc(x[4])}</small>`:""}</td><td><small style="color:var(--ink)">${esc(x[3])}</small></td><td>${qty(x[2])}</td></tr>`).join("")}</tbody></table>`).join("")}
+${admin?`<button type="button" class="btn2" data-mx="${s}" style="width:100%;margin-top:10px">Copiar mermas de la semana para Excel</button>`:""}</details>`}).join("")}
+  else if(admin)body+=`<p class="hint">Aún no hay mermas enviadas por los supervisores.</p>`;
+  return`<details class="ccard cdet" id="mBox"${mine.length||mq?" open":""}><summary><b>Mermas</b><span class="hint">${mine.length?mine.length+" por enviar":admin?"Por semana":"Registra lo que se pierde"}</span></summary>${body}</details>`;
+}
+function mCSV(s){const q=v=>`"${String(v??"").replace(/"/g,'""')}"`,o=["Semana,Tienda,Producto,Clave,Motivo,Cantidad,Precio de venta,Valor,Nota,Envió"];
+  for(const m of mermas().filter(m=>m.sem===s))for(const x of m.l){const i=byCode(x[0]),p=i&&i.precio>0?i.precio:0;o.push([s,STORES[m.k],x[1],x[0],x[3],x[2],p,(p*x[2]).toFixed(2),x[4]||"",m.por].map(q).join(","))}return o.join("\n")}
+function mRerender(keepFocus){renderInv();const b=$("mBox");if(b)b.open=true;if(keepFocus){const n=$(keepFocus);if(n){n.focus();const p=n.value.length;try{n.setSelectionRange(p,p)}catch(x){}}}}
+$("inv").addEventListener("click",e=>{const t=e.target;
+  const a=t.closest("[data-ma]");if(a){const i=byCode(a.dataset.ma);if(!i)return;const ex=mb.find(x=>x.k===tienda&&x.c0===i.codigo);if(ex)ex.c++;else mb.push({k:tienda,c0:i.codigo,n:i.nombre,c:1,m:MMOT[0],o:""});mq="";saveMb();mRerender();toast("Agregado: "+i.nombre);return}
+  const c=t.closest("[data-mc]");if(c){const mine=mb.filter(x=>x.k===tienda),x=mine[+c.dataset.mc];if(x){x.c=Math.max(1,x.c+(+c.dataset.d));saveMb();c.parentElement.querySelector(".iqv").value=x.c;const b=$("msend");if(b)b.textContent=`Enviar mermas de la semana (${qty(mine.reduce((s,y)=>s+y.c,0))} piezas)`}return}
+  const d=t.closest("[data-md]");if(d){const x=mb.filter(y=>y.k===tienda)[+d.dataset.md];mb=mb.filter(y=>y!==x);saveMb();mRerender();return}
+  const xx=t.closest("[data-mx]");if(xx){copyText(mCSV(xx.dataset.mx),"Mermas copiadas para Excel");return}
+  if(t.id==="msend"){const mine=mb.filter(x=>x.k===tienda);if(!mine.length)return;
+    if(!t.dataset.ok){t.dataset.ok=1;t.textContent=`Confirmar: descontar ${qty(mine.reduce((s,x)=>s+x.c,0))} piezas`;return}
+    const now=Date.now(),id="m"+now.toString(36);
+    for(const x of mine){const i=byCode(x.c0);if(!i)continue;const key=tienda+"|"+x.c0,prev=edits[key]||{};const e={...prev,q:Math.max(0,(i.q[tienda]||0)-x.c),nombre:prev.nombre||i.nombre,t:now};delete e.del;delete e.x;edits[key]=e}
+    edits["__merma:"+id]={id,k:tienda,sem:semIni(now),env:now,por:(persona?persona+" · ":"")+(ROLES[role]?ROLES[role].t:""),l:mine.map(x=>[x.c0,x.n,x.c,x.m,x.o||""]),t:now};
+    mb=mb.filter(x=>x.k!==tienda);saveMb();store("precios-cambios",edits);rebuild();renderChg();syncNow();mRerender();toast("Mermas enviadas y descontadas");return}
+});
+$("inv").addEventListener("change",e=>{const t=e.target,mine=mb.filter(x=>x.k===tienda);
+  if(t.dataset.mm!=null){mine[+t.dataset.mm].m=t.value;saveMb();return}
+  if(t.dataset.mn!=null){mine[+t.dataset.mn].o=t.value.trim();saveMb();return}
+  if(t.dataset.mv!=null){const x=mine[+t.dataset.mv],n=Math.floor(+t.value);if(t.value.trim()===""||!isFinite(n)||n<1){t.value=x.c;return}x.c=n;saveMb();mRerender()}
+});
+$("inv").addEventListener("input",e=>{if(e.target.id==="mq"){mq=e.target.value;mRerender("mq")}});
 
 {const s=load("precios-sesion",null);setRole(users&&ROLES[s]&&users[s]?s:null)}go();
 syncNow();

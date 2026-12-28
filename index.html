@@ -747,6 +747,7 @@ function setRole(r){
   if(!r){persona="";store("precios-persona","")}
   $("who").textContent=r?(persona&&r!=="admin"?persona+" · "+STORES[tienda]:ROLES[r].t):"";setAdmin(r==="admin");$("login").classList.toggle("on",!r);fillDeps();
   if(!r)drawLogin();
+  try{if(window.AndroidBridge&&AndroidBridge.sesion)AndroidBridge.sesion(r||"",r&&stIx(r)>=0?stIx(r):-1)}catch(x){}
 }
 function drawLogin(err){
   const pin=`<input class="pin" name="p" type="password" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="PIN" required>`;

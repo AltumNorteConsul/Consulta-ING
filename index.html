@@ -336,6 +336,12 @@ body.mgr .newp#newp{display:none}
 .frm select,.frm textarea{width:100%}
 .rback{display:inline-block;margin:0 0 10px;color:var(--g2);font-weight:700;text-decoration:none;min-height:36px}
 .rg{color:#fff!important;background:var(--g)!important;border-color:var(--g)!important}.rgasto{background:#dcfce7}
+.cprog{height:8px;border-radius:6px;background:rgba(255,255,255,.25);margin-top:6px;overflow:hidden}.cprog i{display:block;height:100%;background:var(--raf)}
+.ilist li.cdone{border-color:#9bd3b0;background:#f3fbf6}.iqv::placeholder{color:#9aa7ab}
+.cpos{color:#166534}.cneg{color:#b8402c}.ch3{font:700 15px var(--fd);margin:14px 0 4px}
+.ctab td small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+.ibtn:disabled{opacity:.45;cursor:default}
+#cntBox label.hint{display:block;background:none;color:var(--mute);padding:0;min-height:0;margin-top:10px;font-weight:600;border-radius:0}#cntBox label.rchk{display:flex!important;background:none;color:var(--ink);padding:0;min-height:44px;border-radius:0;font-weight:600}#cntBox summary b{font:700 17px var(--fd);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -1211,6 +1217,8 @@ const lowI=i=>i.min[tienda]>0&&(i.q[tienda]||0)>0&&i.q[tienda]<=i.min[tienda];
 function renderInv(){
   backBoxes();const el=$("inv");if(!mgr){el.innerHTML="";return}
   const boxes=`<div class="ibar"><button type="button" class="ibtn" id="iadd">+ Agregar producto</button><button type="button" class="ibtn2" id="icsv">Cargar CSV</button></div>`;
+  if(cnt&&cnt.k===tienda&&!cnt.cods.length){cnt=null;saveCnt()}
+  if(cnt&&(cnt.k===tienda||isV())){if(isV()&&cnt.k!==tienda){cnt=null;saveCnt()}else{el.innerHTML=cntView();return}}
   if(tienda<0){el.innerHTML=boxes+`<div class="ccard"><b>Elige una tienda</b><p class="hint">Arriba, toca Juárez, Juguetería o MacroPlaza para ver y ajustar su inventario. Cada tienda se maneja por separado.</p></div>`;mvBoxes();return}
   const w=norm(iq).split(/\s+/).filter(Boolean);
   const all=items.filter(i=>i.q[tienda]!=null);
@@ -1218,7 +1226,7 @@ function renderInv(){
   let l=all.filter(i=>w.every(x=>norm(i.nombre+" "+i.codigo).includes(x)));
   if(ifl==="a")l=l.filter(i=>(i.q[tienda]||0)<=0);if(ifl==="b")l=l.filter(lowI);
   const chip=(k,t)=>`<button type="button" data-if="${k}" aria-pressed="${ifl===k}">${t}</button>`;
-  el.innerHTML=boxes+`<div class="isum"><span><b>${qty(all.length)}</b> productos</span><span class="${ago?"bad":""}"><b>${qty(ago)}</b> agotados</span><span class="${lo?"lo":""}"><b>${qty(lo)}</b> bajo mínimo</span></div>
+  el.innerHTML=boxes+`${lastCnt&&lastCnt.k===tienda?`<div class="ccard"><b>Conteo terminado: ${esc(lastCnt.nombre)}</b><p class="hint">Corregiste ${lastCnt.dif.length} productos en la app. Copia los ajustes para cargarlos también en Ventas ING.</p><button type="button" class="btn2" id="ccsv" style="width:100%;margin-top:8px">Copiar ajustes para Ventas ING</button></div>`:""}${cntPanel()}<div class="isum"><span><b>${qty(all.length)}</b> productos</span><span class="${ago?"bad":""}"><b>${qty(ago)}</b> agotados</span><span class="${lo?"lo":""}"><b>${qty(lo)}</b> bajo mínimo</span></div>
 <label class="isrch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="iq" type="search" placeholder="Buscar en ${esc(STORES[tienda])}" value="${esc(iq)}" aria-label="Buscar producto en el inventario"></label>
 <div class="cseg ifl" role="group" aria-label="Filtro">${chip("t","Todos")}${chip("a","Agotados")}${chip("b","Bajo mínimo")}</div>
 <ul class="ilist">${l.slice(0,ishown).map(i=>{const q=i.q[tienda]||0;return`<li><div class="inm"><b>${esc(i.nombre)}</b><small>${esc(i.codigo)}${i.min[tienda]>0?" · mínimo "+qty(i.min[tienda]):""}</small><div class="iac"><button type="button" data-ie="${esc(i.codigo)}">Editar</button><button type="button" data-ix="${esc(i.codigo)}" class="idel">Quitar</button></div></div>
@@ -1311,6 +1319,82 @@ $("panel").addEventListener("submit",e=>{
     if(r){rput({...r,es:"g",g,pv:f.pv.value.trim(),gn:f.gn.value.trim(),hg:Date.now()});shut();renderReq();toast("Gasto guardado. Requerimiento cerrado")}}
   if(e.target.id==="frej"){e.preventDefault();const r=edits["__req:"+e.target.dataset.id];if(r){rput({...r,es:"r",rs:e.target.rs.value.trim(),hr:Date.now()});shut();renderReq();toast("Requerimiento rechazado")}}
 });
+
+
+/* ---------- conteos físicos ---------- */
+let cnt=load("precios-conteo",null),cstep="c",cfalt=false,cq="";
+const saveCnt=()=>store("precios-conteo",cnt);
+const conteos=()=>Object.entries(edits).filter(([k,v])=>k.startsWith("__conteo:")&&!v.del).map(([,v])=>v).sort((a,b)=>(b.fin||0)-(a.fin||0));
+function lastCounted(k){const m={};for(const c of conteos())if(c.k===k)for(const x of c.cod||[])if(!m[x]||m[x]<c.fin)m[x]=c.fin;return m}
+function cicloSug(k){const lc=lastCounted(k),lim=Date.now()-30*864e5,L=items.filter(i=>i.q[k]!=null&&!(lc[i.codigo]>lim));
+  const val=L.filter(i=>(i.q[k]||0)>0).sort((a,b)=>(b.precio||1)*(b.q[k]||0)-(a.precio||1)*(a.q[k]||0)).slice(0,15);
+  const cero=L.filter(i=>(i.q[k]||0)<=0&&!val.includes(i)).sort((a,b)=>(b.min[k]||0)-(a.min[k]||0)).slice(0,5);
+  return[...val,...cero].map(i=>i.codigo)}
+function startCnt(nombre,cods,ciego){cnt={k:tienda,nombre,cods,c:{},ciego:!!ciego,ini:Date.now()};cstep="c";cfalt=false;cq="";saveCnt();renderInv();scrollTo(0,0)}
+function cntPanel(){
+  const secs=[...new Set(items.filter(i=>i.q[tienda]!=null).map(sec))].sort((a,b)=>a.localeCompare(b,"es"));
+  const hist=conteos().filter(c=>admin||c.k===tienda).slice(0,8);
+  return`<details class="ccard cdet" id="cntBox"><summary><b>Conteo físico</b><span class="hint">Cuenta y corrige</span></summary>
+<p class="hint">Cuenta lo que hay en el piso y la app te muestra las diferencias antes de corregir.</p>
+<button type="button" class="ibtn" id="cntDay" style="width:100%;margin:8px 0">Conteo del día (20 productos)</button>
+<label for="csec" class="hint">O cuenta una ${tienda===2?"ubicación":"sección"} completa</label>
+<div class="ibar" style="margin-top:4px"><select id="csec" class="cdate" style="margin:0">${secs.map(s=>`<option>${esc(s)}</option>`).join("")}</select><button type="button" class="ibtn2" id="csecGo">Contar</button></div>
+<label class="rchk"><input type="checkbox" id="cciego" checked> Conteo a ciegas (no mostrar la existencia del sistema)</label>
+${hist.length?`<h3 class="ch3">Conteos recientes</h3><table class="sc ctab"><thead><tr><th>Conteo</th><th>Exactitud</th><th>Ajustes</th></tr></thead><tbody>${hist.map(c=>`<tr><td>${esc(c.nombre)}<small>${admin?esc(STORES[c.k])+" · ":""}${esc(fdate(ymd(c.fin)))} · ${esc(c.por||"")}</small></td><td><span class="lvl ${c.pct>=95?"e":c.pct>=85?"b":"m"}">${c.pct}%</span></td><td>${c.dif.length}</td></tr>`).join("")}</tbody></table>`:""}</details>`;
+}
+function cntView(){
+  const L=cnt.cods.map(byCode).filter(Boolean),done=L.filter(i=>cnt.c[i.codigo]!=null).length,pct=L.length?Math.round(done/L.length*100):0;
+  if(cstep==="r")return cntReview(L);
+  const w=norm(cq).split(/\s+/).filter(Boolean);let V=L.filter(i=>w.every(x=>norm(i.nombre+" "+i.codigo).includes(x)));if(cfalt)V=V.filter(i=>cnt.c[i.codigo]==null);
+  return`<div class="ccard ctot"><div class="crow"><span>Conteo · ${esc(STORES[cnt.k])}</span><span>${cnt.ciego?"A ciegas":""}</span></div><div class="cbig" style="font-size:24px">${esc(cnt.nombre)}</div>
+<div class="crow" style="margin-top:6px"><span id="cntDone">${done} de ${L.length} contados</span><span id="cntPct">${pct}%</span></div><div class="cprog"><i id="cntBar" style="width:${pct}%"></i></div></div>
+<label class="isrch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cq" type="search" placeholder="Buscar en este conteo" value="${esc(cq)}" aria-label="Buscar en este conteo"></label>
+<label class="rchk" style="margin:0 0 10px"><input type="checkbox" id="cfalt"${cfalt?" checked":""}> Ver solo los que faltan</label>
+<ul class="ilist">${V.map(i=>{const v=cnt.c[i.codigo];return`<li class="${v!=null?"cdone":""}"><div class="inm"><b>${esc(i.nombre)}</b><small>${esc(i.codigo)}${cnt.ciego?"":" · Sistema: "+qty(i.q[cnt.k]||0)}</small></div>
+<div class="iqb"><button type="button" data-cm="${esc(i.codigo)}" data-d="-1" aria-label="Restar uno">−</button><input class="iqv" data-cv="${esc(i.codigo)}" inputmode="numeric" value="${v==null?"":v}" placeholder="—" aria-label="Contado de ${esc(i.nombre)}"><button type="button" data-cm="${esc(i.codigo)}" data-d="1" aria-label="Sumar uno">+</button></div></li>`}).join("")||`<li class="empty">${cfalt?"Ya contaste todos. Toca “Revisar diferencias”.":"No hay productos con esa búsqueda."}</li>`}</ul>
+<button type="button" class="ibtn" id="crev" style="width:100%;margin-bottom:8px"${done?"":" disabled"}>Revisar diferencias</button>
+<button type="button" class="btn2" id="ccan" style="width:100%">Cancelar conteo</button>`;
+}
+function cntDiffs(L){return L.filter(i=>cnt.c[i.codigo]!=null).map(i=>({i,s:i.q[cnt.k]||0,c:cnt.c[i.codigo]})).filter(x=>x.s!==x.c)}
+function cntReview(L){
+  const counted=L.filter(i=>cnt.c[i.codigo]!=null),D=cntDiffs(L),ok=counted.length-D.length,pct=counted.length?Math.round(ok/counted.length*100):0,falt=L.length-counted.length;
+  const sob=D.filter(x=>x.c>x.s).reduce((a,x)=>a+x.c-x.s,0),fal=D.filter(x=>x.c<x.s).reduce((a,x)=>a+x.s-x.c,0);
+  return`<div class="ccard"><div class="crow"><b>Resultado del conteo</b><span class="lvl ${pct>=95?"e":pct>=85?"b":"m"}">Exactitud ${pct}%</span></div>
+<p class="hint" style="margin-top:6px">${counted.length} contados · ${ok} sin diferencia · ${D.length} con diferencia${falt?` · ${falt} sin contar (no se cambian)`:""}</p>
+<div class="cleg dark" style="margin-top:6px"><span>Sobran ${qty(sob)} piezas</span><span>Faltan ${qty(fal)} piezas</span></div></div>
+${D.length?`<div class="ccard"><table class="sc ctab"><thead><tr><th>Producto</th><th>Sistema</th><th>Contado</th><th>Dif.</th></tr></thead><tbody>${D.map(x=>`<tr><td>${esc(x.i.nombre)}<small>${esc(x.i.codigo)}</small></td><td>${qty(x.s)}</td><td>${qty(x.c)}</td><td class="${x.c>x.s?"cpos":"cneg"}"><b>${x.c>x.s?"+":""}${qty(x.c-x.s)}</b></td></tr>`).join("")}</tbody></table></div>`:`<div class="ccard"><b>Todo coincide.</b><p class="hint">No hay nada que corregir en este conteo.</p></div>`}
+<button type="button" class="ibtn" id="capl" style="width:100%;margin-bottom:8px">${D.length?`Corregir ${D.length} ${D.length===1?"producto":"productos"} y terminar`:"Terminar conteo"}</button>
+<button type="button" class="btn2" id="cback" style="width:100%">Volver a contar</button>`;
+}
+function cntApply(){
+  const L=cnt.cods.map(byCode).filter(Boolean),counted=L.filter(i=>cnt.c[i.codigo]!=null),D=cntDiffs(L),now=Date.now(),k=cnt.k;
+  for(const x of D){const key=k+"|"+x.i.codigo,prev=edits[key]||{};const e={...prev,q:x.c,nombre:prev.nombre||x.i.nombre,t:now};delete e.del;delete e.x;edits[key]=e}
+  const id="c"+now.toString(36);
+  edits["__conteo:"+id]={id,k,nombre:cnt.nombre,ciego:cnt.ciego,ini:cnt.ini,fin:now,por:(persona?persona+" · ":"")+(ROLES[role]?ROLES[role].t:""),n:counted.length,pct:counted.length?Math.round((counted.length-D.length)/counted.length*100):100,cod:counted.map(i=>i.codigo),dif:D.map(x=>[x.i.codigo,x.i.nombre,x.s,x.c]),t:now};
+  store("precios-cambios",edits);const last=edits["__conteo:"+id];cnt=null;saveCnt();rebuild();renderChg();syncNow();renderInv();
+  toast(D.length?`${D.length} productos corregidos`:"Conteo guardado");return last}
+function cntCSV(c){const H="Tienda,Producto,Clave / código,Departamento,Tipo de producto (vacío = automático),Cantidad,Mínimo deseado,Costo unitario,Precio de venta,Precio mayoreo";
+  const q=s=>/[",\n]/.test(String(s))?`"${String(s).replace(/"/g,'""')}"`:String(s);
+  return H+"\n"+c.dif.map(([cod,nom,,cont])=>{const i=byCode(cod);return[STORES[c.k],nom,cod,i?(c.k===2&&i.zona?i.zona:i.dep):"","",cont,i?i.min[c.k]||0:0,"",i&&i.precio?i.precio:"",i&&i.mayoreo?i.mayoreo:""].map(q).join(",")}).join("\n")}
+$("inv").addEventListener("click",e=>{const t=e.target;
+  if(t.id==="cntDay"){const c=cicloSug(tienda);if(!c.length)return toast("Ya contaste todo en los últimos 30 días");startCnt("Conteo del día "+fdate(today()),c,$("cciego").checked);return}
+  if(t.id==="csecGo"){const s=$("csec").value,c=items.filter(i=>i.q[tienda]!=null&&sec(i)===s).map(i=>i.codigo);startCnt(s,c,$("cciego").checked);return}
+  if(t.id==="crev"){cstep="r";renderInv();scrollTo(0,0);return}
+  if(t.id==="cback"){cstep="c";renderInv();return}
+  if(t.id==="ccan"){if(!t.dataset.ok){t.dataset.ok=1;t.textContent="¿Cancelar? Se pierde lo contado";return}cnt=null;saveCnt();renderInv();toast("Conteo cancelado");return}
+  if(t.id==="capl"){const c=cntApply();if(c&&c.dif.length)lastCnt=c;renderInv();return}
+  if(t.id==="ccsv"&&lastCnt){copyText(cntCSV(lastCnt),"Ajustes copiados en formato Ventas ING");return}
+  const m=t.closest("[data-cm]");if(m&&cnt){const c=m.dataset.cm,v=Math.max(0,(cnt.c[c]??0)+(+m.dataset.d));cnt.c[c]=v;saveCnt();const inp=m.parentElement.querySelector(".iqv");inp.value=v;m.closest("li").classList.add("cdone");cntHead();return}
+});
+let lastCnt=null;
+function cntHead(){const L=cnt.cods.map(byCode).filter(Boolean),done=L.filter(i=>cnt.c[i.codigo]!=null).length,pct=L.length?Math.round(done/L.length*100):0;
+  if($("cntDone")){$("cntDone").textContent=`${done} de ${L.length} contados`;$("cntPct").textContent=pct+"%";$("cntBar").style.width=pct+"%"}
+  const b=$("crev");if(b)b.disabled=!done}
+$("inv").addEventListener("change",e=>{const t=e.target;
+  if(t.id==="cfalt"){cfalt=t.checked;renderInv();return}
+  const v=t.closest("[data-cv]");if(v&&cnt){const c=v.dataset.cv,s=v.value.trim();if(s===""){delete cnt.c[c];v.closest("li").classList.remove("cdone")}else{const n=Math.floor(+s);if(!isFinite(n)||n<0){v.value=cnt.c[c]??"";return}cnt.c[c]=n;v.value=n;v.closest("li").classList.add("cdone")}saveCnt();cntHead()}
+});
+$("inv").addEventListener("input",e=>{if(e.target.id==="cq"){cq=e.target.value;const p=e.target.selectionStart;renderInv();const n=$("cq");n.focus();try{n.setSelectionRange(p,p)}catch(x){}}});
 
 {const s=load("precios-sesion",null);setRole(users&&ROLES[s]&&users[s]?s:null)}go();
 syncNow();

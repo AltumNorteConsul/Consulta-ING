@@ -1249,7 +1249,7 @@ const RTIPO={i:"Insumos (agua, limpieza, papelería…)",v:"Productos para venta
 const RTC={i:"Insumos",v:"Productos para venta",m:"Material para tienda"};
 const REST={p:["m","Pendiente"],a:["b","Aprobado"],e:["b","Enviado"],r:["x","Rechazado"],c:["e","Recibido"],x:["x","Cancelado"],g:["e","Cerrado"]};
 let rf="o";
-const reqs=()=>Object.entries(edits).filter(([k])=>k.startsWith("__req:")).map(([,v])=>v).sort((a,b)=>(b.cr||0)-(a.cr||0));
+const reqs=()=>Object.entries(edits).filter(([k,v])=>k.startsWith("__req:")&&!v.del).map(([,v])=>v).sort((a,b)=>(b.cr||0)-(a.cr||0));
 const rput=r=>{r.t=Date.now();edits["__req:"+r.id]=r;store("precios-cambios",edits);syncNow()};
 const ropen=r=>admin?"paec".includes(r.es):"pae".includes(r.es);
 function reqCard(){
@@ -1268,7 +1268,7 @@ ${admin?(()=>{const m=today().slice(0,7),g=all.filter(r=>r.es==="g"&&ymd(r.hg||r
     return`<li class="${r.u?"urg":""}"><div class="crow"><b>${esc(r.q)}</b><span class="lvl ${s}">${t}</span></div>
 <small>${admin?`<b>${esc(STORES[r.k])}</b> · `:""}${esc(RTC[r.tp]||"")}${r.n?" · Cantidad: "+esc(r.n):""}${r.u?' · <span class="ru">Urgente</span>':""}</small>
 ${r.no?`<p class="rnote">${esc(r.no)}</p>`:""}${r.rs?`<p class="rnote rresp">Administrador: ${esc(r.rs)}</p>`:""}${admin&&r.es==="g"?`<p class="rnote rgasto">Gasto: <b>${pesos(r.g)}</b>${r.pv?" · "+esc(r.pv):""}${r.gn?" · "+esc(r.gn):""}</p>`:""}${admin&&r.es==="c"?`<p class="rnote rresp">Recibido por la tienda. Falta capturar el gasto para cerrarlo.</p>`:""}
-<small>Pidió ${esc(r.por||"")} · ${esc(fdate(ymd(r.cr)))}${r.fe?" · Para el "+esc(fdate(r.fe)):""}</small>${act?`<div class="iac">${act}</div>`:""}</li>`}).join("")||`<li class="empty">${rf==="o"?(admin?"No hay requerimientos abiertos.":"No tienes requerimientos abiertos. Toca “+ Nuevo requerimiento” para pedir algo."):"Aún no hay requerimientos cerrados."}</li>`}</ul>
+<small>Pidió ${esc(r.por||"")} · ${esc(fdate(ymd(r.cr)))}${r.fe?" · Para el "+esc(fdate(r.fe)):""}</small><div class="iac">${act}${admin||r.es!=="g"?`<button type="button" data-rd="${r.id}" class="idel">Borrar</button>`:""}</div></li>`}).join("")||`<li class="empty">${rf==="o"?(admin?"No hay requerimientos abiertos.":"No tienes requerimientos abiertos. Toca “+ Nuevo requerimiento” para pedir algo."):"Aún no hay requerimientos cerrados."}</li>`}</ul>
 ${admin&&all.length?`<button type="button" class="btn2" id="rcsv" style="width:100%">Copiar requerimientos para Excel</button>`:""}`;
 }
 function openReq(){openSheet(`<div class="dh"><h2>Nuevo requerimiento</h2><button class="x" id="dx" type="button" aria-label="Cerrar">×</button></div>
@@ -1286,6 +1286,8 @@ $("req").addEventListener("click",e=>{const t=e.target;
   if(t.id==="rnew"){openReq();return}
   if(t.id==="rcsv"){copyText(rcsv(),"Requerimientos copiados para Excel");return}
   const f=t.closest("[data-rf]");if(f){rf=f.dataset.rf;renderReq();return}
+  const d=t.closest("[data-rd]");if(d){if(!d.dataset.ok){d.dataset.ok=1;d.textContent="¿Borrar para siempre?";return}
+    edits["__req:"+d.dataset.rd]={id:d.dataset.rd,del:1,t:Date.now()};store("precios-cambios",edits);syncNow();renderReq();if(view==="inicio")renderHome();toast("Requerimiento borrado");return}
   const a=t.closest("[data-ra]");if(!a)return;const r=edits["__req:"+a.dataset.ra];if(!r)return;const s=a.dataset.s;
   if(s==="r"){openSheet(`<div class="dh"><h2>Rechazar requerimiento</h2><button class="x" id="dx" type="button" aria-label="Cerrar">×</button></div><form class="frm" id="frej" data-id="${esc(r.id)}"><p>${esc(r.q)} · ${esc(STORES[r.k])}</p><label for="rrs">Motivo</label><input id="rrs" name="rs" required maxlength="200" placeholder="Ej. ya se envió la semana pasada"><button class="btn" type="submit">Rechazar</button></form>`);return}
   if(s==="g"){openSheet(`<div class="dh"><h2>Capturar gasto</h2><button class="x" id="dx" type="button" aria-label="Cerrar">×</button></div><form class="frm" id="fgas" data-id="${esc(r.id)}"><p><b>${esc(r.q)}</b> · ${esc(STORES[r.k])}${r.n?" · "+esc(r.n):""}</p>

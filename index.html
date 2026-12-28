@@ -350,7 +350,7 @@ body.mgr .newp#newp{display:none}
 .mcal{width:100%;border-collapse:separate;border-spacing:3px;margin-top:4px;font-size:14px;text-align:center}.mcal th{font-size:12px;color:var(--mute);font-weight:700}.mcal th.dom{color:#b45309}.mcal td{height:34px;border-radius:9px;background:#f4f6f6;color:var(--ink)}.mcal td.fut{color:#8a9699;background:#fafbfb}.mcal td.lim{box-shadow:inset 0 0 0 2px #b45309;font-weight:700}.mcal td.hoy{font-weight:800;text-decoration:underline}.mcal td.env{background:#15803d;color:#fff;font-weight:700}.mcal td.mst{background:none;font-weight:800;width:28px}
 .mst.ok{color:#15803d}.mst.pend{color:#92400e}.mst.late{color:#b91c1c}.mley{font-size:12px;color:var(--mute);margin:6px 0 0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.mley span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;font-size:11px;font-weight:700}.mley .env{background:#15803d;color:#fff}.mley .lim{box-shadow:inset 0 0 0 2px #b45309;color:var(--ink)}
 .mchip{display:inline-block;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}.mchip.ok{background:#e8f5ec;color:#166534}.mchip.pend{background:#fff4dc;color:#92400e}.mchip.late{background:#fde8e8;color:#991b1b}.madm{table-layout:fixed;width:100%}.madm th,.madm td{text-align:center;padding:8px 2px;font-size:13px}.madm th:first-child,.madm td:first-child{text-align:left;width:31%}.mchip{padding:3px 7px}
-</style>
+.xls{margin-top:14px}.xls p{margin:4px 0 10px}</style>
 </head>
 <body>
 <header class="top"><div class="in">
@@ -1241,7 +1241,8 @@ function renderInv(){
 <div class="iqb"><button type="button" data-iq="${esc(i.codigo)}" data-d="-1" aria-label="Restar uno a ${esc(i.nombre)}"${q<=0?" disabled":""}>−</button><input class="iqv ${q<=0?"bad":lowI(i)?"lo":""}" data-iv="${esc(i.codigo)}" inputmode="numeric" value="${q}" aria-label="Existencia de ${esc(i.nombre)}"><button type="button" data-iq="${esc(i.codigo)}" data-d="1" aria-label="Sumar uno a ${esc(i.nombre)}">+</button></div></li>`}).join("")||`<li class="empty">${w.length?"No hay productos con esa búsqueda.":"No hay productos en este filtro."}</li>`}</ul>
 ${l.length>ishown?`<button type="button" class="btn2" id="imore" style="width:100%">Mostrar más (${qty(l.length-ishown)})</button>`:""}
 <h2 class="ch2">Cambios recientes</h2><div id="invChg"></div>
-<details class="ccard"><summary><b>Cargar inventario desde Ventas ING</b></summary><div id="invImp"></div></details>`;
+<details class="ccard"><summary><b>Cargar inventario desde Ventas ING</b></summary><div id="invImp"></div></details>
+<section class="ccard xls"><b>Excel del inventario</b><p class="hint">${admin?"Las 3 tiendas, una hoja por tienda y un resumen.":"Todo el inventario de "+esc(STORES[tienda])+"."} Con clave, producto, sección, existencia, mínimo, precios y valor a precio de venta.</p><button type="button" class="ibtn" id="xlsBtn" style="width:100%">Descargar Excel</button></section>`;
   mvBoxes();
 }
 function mvBoxes(){const c=$("chg"),m=$("impBox");if($("invChg")&&c)$("invChg").appendChild(c);if($("invImp")&&m)$("invImp").appendChild(m)}
@@ -1434,6 +1435,52 @@ function mCal(ks){const hoy=ymd(Date.now()),s0=semIni(Date.now()),f0=mermas().re
         return`<td class="${cl}" title="${esc(fdate(d))}${env?" · enviada":""}${i===6?" · fecha límite":""}">${+d.slice(8)}</td>`}).join("")}<td class="mst ${st.c}">${st.c==="ok"?"✓":st.c==="pend"?"…":"✕"}</td></tr>`}).join("")}</tbody></table>
 <p class="mley"><span class="env">1</span> Enviada <span class="lim">1</span> Domingo límite <span class="mst late">✕</span> Faltó</p>`}
   return`<h3 class="ch3">Calendario de envíos</h3><table class="sc ctab madm"><thead><tr><th>Semana</th>${ks.map(k=>`<th>${esc(STORES[k].replace("MacroPlaza","Macro"))}</th>`).join("")}</tr></thead><tbody>${W.map(s=>`<tr><td>${esc(fds(s))} – ${esc(fds(addD(s,6)))}</td>${ks.map(k=>{const st=mStat(k,s);return`<td><span class="mchip ${st.c}">${esc(st.t)}</span></td>`}).join("")}</tr>`).join("")}</tbody></table>`}
+
+/* ---------- Excel del inventario (.xlsx sin librerías) ---------- */
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c}return t})();
+const crc32=b=>{let c=~0;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return~c>>>0};
+function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date();
+  const dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xffff,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xffff;
+  for(const[name,txt]of files){const nb=enc.encode(name),data=enc.encode(txt),crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);
+    parts.push(new Uint8Array(h.buffer),nb,data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+data.length}
+  const cs=cen.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,"");
+const colL=n=>{let s="";n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26}return s};
+/* estilos: 0 normal, 1 encabezado, 2 pesos, 3 entero, 4 título, 5 rojo, 6 ámbar */
+function xSheet(title,head,rows,widths,fmt){const R=[];let r=1;
+  const cell=(c,v,s)=>{const ref=colL(c)+r;if(v==null||v==="")return s?`<c r="${ref}" s="${s}"/>`:"";if(typeof v==="number")return`<c r="${ref}" s="${s||0}"><v>${v}</v></c>`;return`<c r="${ref}" s="${s||0}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`};
+  R.push(`<row r="${r}" ht="22" customHeight="1">${cell(0,title,4)}</row>`);r++;r++;
+  const hr=r;R.push(`<row r="${r}">${head.map((h,c)=>cell(c,h,1)).join("")}</row>`);r++;
+  for(const row of rows){R.push(`<row r="${r}">${row.map((v,c)=>cell(c,v,typeof fmt[c]==="function"?fmt[c](row):fmt[c])).join("")}</row>`);r++}
+  const last=colL(head.length-1);
+  return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="${hr}" topLeftCell="A${hr+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${R.join("")}</sheetData>${rows.length?`<autoFilter ref="A${hr}:${last}${hr+rows.length}"/>`:""}</worksheet>`}
+function xBook(sheets){const ns=sheets.map((s,i)=>[s.name.replace(/[\\\/?*\[\]:]/g,"").slice(0,31),i+1]);
+  const files=[["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${ns.map(([,i])=>`<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
+  ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${ns.map(([n,i])=>`<sheet name="${xe(n)}" sheetId="${i}" r:id="rId${i}"/>`).join("")}</sheets>${ns.map(([n,i])=>sheets[i-1].filter?`<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="${i-1}" hidden="1">'${xe(n)}'!${sheets[i-1].filter}</definedName></definedNames>`:"").join("").replace(/<\/definedNames><definedNames>/g,"")}</workbook>`],
+  ["xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${ns.map(([,i])=>`<Relationship Id="rId${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i}.xml"/>`).join("")}<Relationship Id="rId${ns.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+  ["xl/styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="#,##0"/></numFmts><fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF0F3D4A"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFB91C1C"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF92400E"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F3D4A"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]];
+  sheets.forEach((s,i)=>files.push([`xl/worksheets/sheet${i+1}.xml`,s.xml]));
+  return zipStore(files)}
+function invRows(k){const pr=i=>i.ps&&i.ps[k]&&i.ps[k].precio>0?i.ps[k]:{precio:i.precio,mayoreo:i.mayoreo};
+  return items.filter(i=>i.q[k]!=null).map(i=>{const q=i.q[k]||0,m=i.min[k]||0,p=pr(i),pv=p.precio>0?p.precio:null;
+    return[i.codigo,i.nombre,k===2?(zonaTxt(i.zona)||"Sin ubicación"):i.dep,q,m||null,pv,p.mayoreo>0?p.mayoreo:null,pv!=null?Math.round(q*pv*100)/100:null,q<=0?"Agotado":m>0&&q<=m?"Bajo mínimo":"Con existencia"]}).sort((a,b)=>String(a[2]).localeCompare(String(b[2]),"es")||String(a[1]).localeCompare(String(b[1]),"es"))}
+function invExcel(){const ks=admin?[0,1,2]:[tienda],hoy=ymd(Date.now()),sheets=[];
+  const H=["Clave","Producto","Sección / ubicación","Existencia","Mínimo","Precio venta","Precio mayoreo","Valor a precio de venta","Estado"],W=[16,42,24,11,9,13,14,20,15],F=[0,0,0,3,3,2,2,2,r=>r[8]==="Agotado"?5:r[8]==="Bajo mínimo"?6:0];
+  const res=[];
+  for(const k of ks){const rows=invRows(k);res.push([STORES[k],rows.length,rows.reduce((s,r)=>s+r[3],0),rows.filter(r=>r[8]==="Agotado").length,rows.filter(r=>r[8]==="Bajo mínimo").length,rows.filter(r=>r[5]==null).length,Math.round(rows.reduce((s,r)=>s+(r[7]||0),0)*100)/100]);
+    sheets.push({name:STORES[k],filter:`$A$3:$I$${3+rows.length}`,xml:xSheet(`Inventario ${STORES[k]} · ${fdl(hoy)}`,H,rows,W,F)})}
+  if(admin)sheets.unshift({name:"Resumen",xml:xSheet(`Inventario de las 3 tiendas · ${fdl(hoy)}`,["Tienda","Productos","Piezas","Agotados","Bajo mínimo","Sin precio","Valor a precio de venta"],[...res,["Total",...[1,2,3,4,5,6].map(c=>Math.round(res.reduce((s,r)=>s+r[c],0)*100)/100)]],[16,11,11,11,13,11,22],[0,3,3,3,3,3,2])});
+  return{blob:xBook(sheets),name:`Inventario ${admin?"3 tiendas":STORES[tienda]} ${hoy}.xlsx`.normalize("NFD").replace(/[\u0300-\u036f]/g,"")}}
+async function descargarExcel(){let x;try{x=invExcel()}catch(e){toast("No se pudo generar el Excel");return}
+  const AB=window.AndroidBridge;
+  if(AB&&typeof AB.archivo==="function"){const b=new Uint8Array(await x.blob.arrayBuffer());let s="";for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));AB.archivo(x.name,btoa(s));return}
+  if(AB){toast("Para descargar el Excel instala la versión 19 de la app");return}
+  const u=URL.createObjectURL(x.blob),a=document.createElement("a");a.href=u;a.download=x.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("Excel descargado")}
 function mermaPanel(){
   const sup=!admin,mine=mb.filter(x=>x.k===tienda);
   const W=mermas().filter(m=>admin||m.k===tienda);
@@ -1478,6 +1525,7 @@ $("inv").addEventListener("change",e=>{const t=e.target,mine=mb.filter(x=>x.k===
 });
 $("inv").addEventListener("input",e=>{if(e.target.id==="mq"){mq=e.target.value;mRerender("mq")}});
 
+document.addEventListener("click",e=>{if(e.target.closest("#xlsBtn"))descargarExcel()});
 {const s=load("precios-sesion",null);setRole(users&&ROLES[s]&&users[s]?s:null)}go();
 syncNow();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")&&!/claude/.test(location.host))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));

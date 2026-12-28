@@ -550,7 +550,7 @@ $("tiendas").addEventListener("click",e=>{const b=e.target.closest("[data-t]");i
 
 /* ---------- inicio ---------- */
 function renderHome(){
-  $("dash").innerHTML=avisoHome()+pedCard()+dashHTML();
+  $("dash").innerHTML=avisoHome()+pedCard()+dashHTML();appBadge();
   const mine=items.filter(carries);$("s1").textContent=qty(mine.length);$("s2").textContent=qty(mine.filter(i=>ex(i)>0).length);$("s1l").textContent=tienda<0?"productos en las 3 tiendas":"productos en "+STORES[tienda];$("s2l").textContent=tienda<0?"con existencia en alguna":"con existencia aquí";
   $("secT").textContent=tienda===2?"Ubicaciones en MacroPlaza":"Secciones";const deps={};items.filter(carries).forEach(i=>deps[sec(i)]=(deps[sec(i)]||0)+1);
   const list=Object.entries(deps).sort((a,b)=>b[1]-a[1]);
@@ -747,6 +747,7 @@ function setRole(r){
   if(!r){persona="";store("precios-persona","")}
   $("who").textContent=r?(persona&&r!=="admin"?persona+" · "+STORES[tienda]:ROLES[r].t):"";setAdmin(r==="admin");$("login").classList.toggle("on",!r);fillDeps();
   if(!r)drawLogin();
+  appBadge();
   try{if(window.AndroidBridge&&AndroidBridge.sesion)AndroidBridge.sesion(r||"",r&&stIx(r)>=0?stIx(r):-1)}catch(x){}
 }
 function drawLogin(err){
@@ -915,7 +916,9 @@ ${t.es==="h"?`<p class="tdn">Hecha por ${esc(t.hp||"")} · ${new Date(t.hc).toLo
     :`<li class="empty">${tf==="h"?"Aún no hay tareas terminadas.":tienda<0?"No hay tareas pendientes.":"No hay tareas pendientes en "+esc(STORES[tienda])+"."}${mgr&&tf==="p"?"<br>Toca “+ Nueva tarea” para asignar una.":""}</li>`);
   renderSync();
 }
-function renderBadge(){const n=pendCount();$("tbadge").hidden=!n;$("tbadge").textContent=n>99?"99+":n}
+function renderBadge(){const n=pendCount();$("tbadge").hidden=!n;$("tbadge").textContent=n>99?"99+":n;appBadge()}
+function appBadge(){let n=0;try{if(role){if(admin){n=reqs().filter(r=>r.es==="p").length+peds().filter(p=>p.es!=="c"&&(p.to||[]).every(k=>(pres(p.id,k)||{}).env)).length}else{n=pendCount()+avisos().filter(paraMi).filter(nuevo).length+peds().filter(p=>pedMio(p)&&p.es!=="c"&&!(pres(p.id,tienda)||{}).env&&!vence(p)).length}}}catch(x){return}
+  window.__badge=n;try{if(navigator.setAppBadge){n?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(x){}}
 function renderSync(){
   const el=$("sync");if(!el)return;
   if(!server.url){el.textContent=admin?"Las tareas se guardan solo en esta tablet. Conecta el servidor en Opciones del administrador para compartirlas.":"Las tareas se guardan solo en esta tablet.";return}
@@ -1518,7 +1521,7 @@ function renderAvisos(){const el=$("avs");if(!el)return;
   if(admin){const l=avisos();el.innerHTML=`<button type="button" class="ibtn" id="avnew" style="width:100%;margin-bottom:12px">+ Nuevo anuncio</button><ul class="rlist">${l.map(item).join("")||`<li class="empty">Aún no has publicado anuncios. Toca “+ Nuevo anuncio” para escribir el primero.</li>`}</ul>`;return}
   const mios=avisos().filter(paraMi);
   el.innerHTML=`<ul class="rlist">${mios.map(item).join("")||`<li class="empty">Todavía no hay anuncios para ${esc(STORES[tienda])}.</li>`}</ul>`;
-  const ids=mios.map(a=>a.id).filter(id=>!visto.includes(id));if(ids.length){visto=[...visto,...ids].slice(-300);store("precios-anuncios-vistos",visto)}}
+  const ids=mios.map(a=>a.id).filter(id=>!visto.includes(id));if(ids.length){visto=[...visto,...ids].slice(-300);store("precios-anuncios-vistos",visto);appBadge()}}
 function openAviso(){openSheet(`<div class="dh"><h2>Nuevo anuncio</h2><button class="x" id="dx" type="button" aria-label="Cerrar">×</button></div>
 <form class="frm" id="faviso"><p class="hint">Lo verán los vendedores y supervisores de las tiendas que elijas.</p><label for="avt">Título</label><input id="avt" name="ti" required maxlength="80" placeholder="Ej. Inventario el domingo">
 <label for="avx">Mensaje</label><textarea id="avx" name="tx" required maxlength="1000" rows="5" placeholder="Escribe el anuncio para tu equipo"></textarea>

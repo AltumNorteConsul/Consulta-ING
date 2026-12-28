@@ -1548,13 +1548,14 @@ function pedCard(){if(!mgr)return"";
   const l=peds().filter(p=>pedMio(p)&&p.es!=="c"),pend=l.filter(p=>!(pres(p.id,tienda)||{}).env&&!vence(p));
   if(!l.length)return"";
   return`<a class="dcard ccut avc${pend.length?" pedurg":""}" href="#pedidos"><div class="hd"><span>Pedidos a proveedor</span>${pend.length?`<span class="lvl xr">${pend.length} por responder</span>`:l.some(p=>!(pres(p.id,tienda)||{}).env)?`<span class="lvl">Fecha vencida</span>`:`<span class="lvl e">Respondidos</span>`}</div><p class="hint" style="margin:4px 0 0">${pend.length?pend.slice(0,2).map(p=>esc(p.prov)+(p.lim?" · límite "+esc(fdate(p.lim))+" ("+faltan(p)+")":"")).join("<br>"):l.some(p=>!(pres(p.id,tienda)||{}).env)?"No se envió a tiempo. Pide al administrador que amplíe la fecha.":"Ya enviaste lo que necesitas."}</p></a>`}
+const pClave=(p,c)=>{if(!c||!c.startsWith("c:"))return c||"";const C=p.cat&&edits[p.cat];const x=C&&C.l&&C.l[+c.slice(2)];return x?x[0]||"":""};
 function pedLines(p){return(p.to||[]).map(k=>({k,r:pres(p.id,k)})).filter(x=>x.r&&x.r.env)}
 function pedTotales(p){const m=new Map();for(const{k,r}of pedLines(p))for(const x of r.l){const key=x[0]||("libre:"+x[1].toUpperCase());let o=m.get(key);if(!o){o={c:x[0],n:x[1],q:[0,0,0],no:[]};m.set(key,o)}o.q[k]+=+x[2]||0;if(x[3])o.no.push(STORES[k]+": "+x[3])}
   return[...m.values()].sort((a,b)=>a.n.localeCompare(b.n,"es"))}
-function pedCSV(p){const t=pedTotales(p),ks=p.to||[];return["Clave\tProducto\t"+ks.map(k=>STORES[k]).join("\t")+"\tTotal\tNotas",...t.map(o=>[o.c||"",o.n,...ks.map(k=>o.q[k]||""),ks.reduce((s,k)=>s+o.q[k],0),o.no.join("; ")].join("\t"))].join("\n")}
+function pedCSV(p){const t=pedTotales(p),ks=p.to||[];return["Clave\tProducto\t"+ks.map(k=>STORES[k]).join("\t")+"\tTotal\tNotas",...t.map(o=>[pClave(p,o.c),o.n,...ks.map(k=>o.q[k]||""),ks.reduce((s,k)=>s+o.q[k],0),o.no.join("; ")].join("\t"))].join("\n")}
 function pedExcel(p){const ks=p.to||[],t=pedTotales(p),hoy=ymd(Date.now());
-  const sh=[{name:"Total",xml:xSheet(`Pedido ${p.prov} · total por producto`,["Clave","Producto",...ks.map(k=>STORES[k]),"Total","Notas"],t.map(o=>[o.c||"",o.n,...ks.map(k=>o.q[k]||null),ks.reduce((s,k)=>s+o.q[k],0),o.no.join("; ")]),[16,40,...ks.map(()=>12),10,40],[0,0,...ks.map(()=>3),3,0])}];
-  for(const k of ks){const r=pres(p.id,k);sh.push({name:STORES[k],xml:xSheet(`Pedido ${p.prov} · ${STORES[k]}${r&&r.env?" · envió "+(r.por||"")+" el "+fdl(ymd(r.env)):" · sin respuesta"}`,["Clave","Producto","Cantidad","Nota"],(r&&r.env?r.l:[]).map(x=>[x[0]||"",x[1],+x[2]||0,x[3]||""]),[16,40,10,40],[0,0,3,0])})}
+  const sh=[{name:"Total",xml:xSheet(`Pedido ${p.prov} · total por producto`,["Clave","Producto",...ks.map(k=>STORES[k]),"Total","Notas"],t.map(o=>[pClave(p,o.c),o.n,...ks.map(k=>o.q[k]||null),ks.reduce((s,k)=>s+o.q[k],0),o.no.join("; ")]),[16,40,...ks.map(()=>12),10,40],[0,0,...ks.map(()=>3),3,0])}];
+  for(const k of ks){const r=pres(p.id,k);sh.push({name:STORES[k],xml:xSheet(`Pedido ${p.prov} · ${STORES[k]}${r&&r.env?" · envió "+(r.por||"")+" el "+fdl(ymd(r.env)):" · sin respuesta"}`,["Clave","Producto","Cantidad","Nota"],(r&&r.env?r.l:[]).map(x=>[pClave(p,x[0]),x[1],+x[2]||0,x[3]||""]),[16,40,10,40],[0,0,3,0])})}
   return{blob:xBook(sh),name:`Pedido ${p.prov} ${hoy}.xlsx`.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[\\\/:*?"<>|]/g,"")}}
 function renderPedidos(){const el=$("peds");if(!el)return;if(!mgr){el.innerHTML="";return}
   const p=pedSel&&edits["__ped:"+pedSel]&&!edits["__ped:"+pedSel].del?edits["__ped:"+pedSel]:null;
@@ -1562,7 +1563,7 @@ function renderPedidos(){const el=$("peds");if(!el)return;if(!mgr){el.innerHTML=
     el.innerHTML=(admin?`<button type="button" class="ibtn" id="pnew" style="width:100%;margin-bottom:12px">+ Nuevo pedido a proveedor</button>`:"")+
     `<ul class="rlist">${l.map(x=>{const resp=(x.to||[]).filter(k=>pres(x.id,k)&&pres(x.id,k).env).length,mine=!admin&&(pres(x.id,tienda)||{}).env;
       return`<li class="avli pedli"><button type="button" class="pedop" data-po="${esc(x.id)}"><div class="hd"><b>${esc(x.prov)}</b>${x.es==="c"?`<span class="lvl">Cerrado</span>`:admin?`<span class="lvl ${resp===(x.to||[]).length?"e":"m"}">${resp} de ${(x.to||[]).length} respondieron</span>`:mine?`<span class="lvl e">Enviado</span>`:vence(x)?`<span class="lvl">Sin responder · venció</span>`:`<span class="lvl xr">Por responder</span>`}</div>
-<small>${x.lim?"Límite "+esc(fdate(x.lim))+(x.es!=="c"?" ("+faltan(x)+")":"")+" · ":""}Lanzado ${esc(fdate(ymd(x.env)))}${admin?" · "+esc((x.to||[]).map(k=>STORES[k]).join(", ")):""}</small></button></li>`}).join("")||`<li class="empty">${admin?"Aún no hay pedidos. Toca “+ Nuevo pedido a proveedor” para pedir a tus supervisores lo que necesitan.":"No hay pedidos abiertos para "+esc(STORES[tienda])+"."}</li>`}</ul>`;return}
+<small>${x.lim?"Límite "+esc(fdate(x.lim))+(x.es!=="c"?" ("+faltan(x)+")":"")+" · ":""}Lanzado ${esc(fdate(ymd(x.env)))}${admin?" · "+esc((x.to||[]).map(k=>STORES[k]).join(", ")):""}</small></button></li>`}).join("")||`<li class="empty">${admin?"Aún no hay pedidos. Toca “+ Nuevo pedido a proveedor” para pedir a tus supervisores lo que necesitan.":"No hay pedidos abiertos para "+esc(STORES[tienda])+"."}</li>`}</ul>`+(admin?catAdminHTML():"");return}
   const head=`<button type="button" class="rback pback" id="pback">‹ Todos los pedidos</button><section class="ccard"><div class="hd2"><b class="pt">${esc(p.prov)}</b>${p.es==="c"?`<span class="lvl">Cerrado</span>`:""}</div>${p.no?`<p class="rnote">${esc(p.no).replace(/\n/g,"<br>")}</p>`:""}<small class="hint">${p.lim?"Fecha límite: "+esc(fdl(p.lim))+(p.es!=="c"?" ("+faltan(p)+")":"")+" · ":""}Lanzado ${esc(fdate(ymd(p.env)))}</small></section>`;
   if(admin){const ks=p.to||[],t=pedTotales(p);
     el.innerHTML=head+`<h3 class="ch3">Respuestas</h3><ul class="pst">${ks.map(k=>{const r=pres(p.id,k);return`<li><b>${esc(STORES[k])}</b>${r&&r.env?`<span class="mchip ok">✓ ${esc(fds(ymd(r.env)))} · ${r.l.length} productos</span>`:`<span class="mchip ${vence(p)?"late":"pend"}">${vence(p)?"No respondió":"Pendiente"}</span>`}${r&&r.env&&r.no?`<small>${esc(r.no)}</small>`:""}</li>`}).join("")}</ul>
@@ -1572,7 +1573,8 @@ function renderPedidos(){const el=$("peds");if(!el)return;if(!mgr){el.innerHTML=
 <div class="iac" style="margin-top:14px">${p.es==="c"?`<button type="button" data-pes="a">Reabrir pedido</button>`:`<button type="button" data-pes="c">Cerrar pedido</button>`}<button type="button" class="idel" id="pdel">Borrar</button></div>`;return}
   const r=pres(p.id,tienda),abierto=p.es!=="c"&&!vence(p);
   if(r&&r.env&&!pedDr[p.id+"!e"]||!abierto){el.innerHTML=head+`<h3 class="ch3">${r&&r.env?"Lo que enviaste el "+esc(fdl(ymd(r.env))):"No enviaste respuesta"}</h3>${r&&r.env?`<ul class="pst">${r.l.map(x=>`<li><b>${esc(x[1])}</b><span class="mchip ok">${qty(+x[2]||0)}</span>${x[3]?`<small>${esc(x[3])}</small>`:""}</li>`).join("")}</ul>${r.no?`<p class="rnote">${esc(r.no)}</p>`:""}`:""}${abierto?`<button type="button" class="btn2" id="pedit" style="width:100%;margin-top:12px">Cambiar mi respuesta</button>`:(p.es==="c"?`<p class="hint">Este pedido ya se cerró.</p>`:`<p class="mlim urg"><b>La fecha límite ya pasó</b><span>Ya no puedes enviar ni cambiar tu respuesta. Si aún necesitas algo, pide al administrador que amplíe la fecha.</span></p>`)}`;return}
-  const d=pdDr(p.id),w=norm(pedQ).split(/\s+/).filter(Boolean),en=new Set(d.l.map(x=>x[0]).filter(Boolean));
+  const d=pdDr(p.id),w=norm(pedQ).split(/\s+/).filter(Boolean),en=new Set(d.l.map(x=>x[0]).filter(Boolean));const C=p.cat&&edits[p.cat]&&!edits[p.cat].del?edits[p.cat]:null;
+  if(C){el.innerHTML=head+catComposer(p,C,d,w);return}
   const sug=items.filter(i=>i.q[tienda]!=null&&!en.has(i.codigo)&&((i.q[tienda]||0)<=0||(i.min[tienda]>0&&i.q[tienda]<=i.min[tienda]))).sort((a,b)=>(a.q[tienda]||0)-(b.q[tienda]||0)).slice(0,8);
   const res=w.length?items.filter(i=>i.q[tienda]!=null&&!en.has(i.codigo)&&w.every(x=>norm(i.nombre+" "+i.codigo).includes(x))).slice(0,6):[];
   const sq=i=>Math.max(1,i.min[tienda]>0?2*i.min[tienda]-(i.q[tienda]||0):1);
@@ -1585,19 +1587,35 @@ ${d.l.length?`<h3 class="ch3">Tu pedido (${d.l.length})</h3><ul class="ilist">${
 <div class="iqb"><button type="button" data-pc="${j}" data-d="-1" aria-label="Restar uno">−</button><input class="iqv" data-pv="${j}" inputmode="numeric" value="${x[2]}" aria-label="Cantidad"><button type="button" data-pc="${j}" data-d="1" aria-label="Sumar uno">+</button></div></li>`).join("")}</ul>`:`<p class="hint" style="margin-top:12px">Agrega los productos que necesitas. Si no necesitas nada, envía el pedido vacío para avisar.</p>`}
 <label class="hint" for="pno" style="display:block;margin-top:12px">Comentario para el administrador (opcional)</label><textarea id="pno" class="ptx" rows="2" maxlength="300">${esc(d.no||"")}</textarea>
 <button type="button" class="ibtn" id="psend" style="width:100%;margin-top:10px">${d.l.length?`Enviar pedido (${qty(d.l.reduce((s,x)=>s+(+x[2]||0),0))} piezas)`:"Enviar: no necesito nada"}</button>${r&&r.env?`<button type="button" class="btn2" id="pcancel" style="width:100%;margin-top:8px">Dejar como estaba</button>`:""}`}
+function catComposer(p,C,d,w){const en=new Set(d.l.map(x=>x[0]));const ck=(x,i)=>"c:"+i;
+  const all=C.l.map((x,i)=>({x,i,id:ck(x,i)})).filter(o=>!en.has(o.id));
+  const res=w.length?all.filter(o=>w.every(s=>norm(catNom(o.x)+" "+o.x[0]).includes(s))):all;
+  const show=res.slice(0,pedMore);
+  return`<h3 class="ch3">Catálogo de ${esc(C.prov)} (${qty(C.l.length)} productos)</h3>
+<label class="isrch" style="margin-top:4px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pq" type="search" placeholder="Buscar en el catálogo" value="${esc(pedQ)}" aria-label="Buscar en el catálogo del proveedor"></label>
+<div id="pres">${show.length?`<ul class="mres">${show.map(o=>{const s=byCode(o.x[0])||items.find(i=>norm(i.nombre)===norm(o.x[1]));return`<li><button type="button" data-pcat="${o.i}"><b>${esc(o.x[1])}</b><small>${esc([o.x[2],o.x[3],s&&s.q[tienda]!=null?"Tienes "+qty(s.q[tienda]||0):""].filter(Boolean).join(" · "))||"&nbsp;"}</small><span>Agregar</span></button></li>`}).join("")}</ul>${res.length>show.length?`<button type="button" class="btn2" id="pmore" style="width:100%;margin-top:6px">Mostrar más (${qty(res.length-show.length)})</button>`:""}`:`<p class="hint">${w.length?"Ese producto no está en el catálogo de "+esc(C.prov)+".":"Ya agregaste todo el catálogo."}</p>`}</div>
+${pedLinesHTML(d)}`}
+function pedLinesHTML(d){return`${d.l.length?`<h3 class="ch3">Tu pedido (${d.l.length})</h3><ul class="ilist">${d.l.map((x,j)=>`<li class="mli"><div class="inm"><b>${esc(x[1])}</b>${x[0]===""?`<small>Producto nuevo</small>`:""}<input class="mnote" data-pn="${j}" maxlength="120" placeholder="Nota (opcional)" value="${esc(x[3]||"")}" aria-label="Nota"><button type="button" class="pdq" data-pd="${j}">Quitar</button></div>
+<div class="iqb"><button type="button" data-pc="${j}" data-d="-1" aria-label="Restar uno">−</button><input class="iqv" data-pv="${j}" inputmode="numeric" value="${x[2]}" aria-label="Cantidad"><button type="button" data-pc="${j}" data-d="1" aria-label="Sumar uno">+</button></div></li>`).join("")}</ul>`:`<p class="hint" style="margin-top:12px">Agrega los productos que necesitas. Si no necesitas nada, envía el pedido vacío para avisar.</p>`}
+<label class="hint" for="pno" style="display:block;margin-top:12px">Comentario para el administrador (opcional)</label><textarea id="pno" class="ptx" rows="2" maxlength="300">${esc(d.no||"")}</textarea>
+<button type="button" class="ibtn" id="psend" style="width:100%;margin-top:10px">${d.l.length?`Enviar pedido (${qty(d.l.reduce((s,x)=>s+(+x[2]||0),0))} piezas)`:"Enviar: no necesito nada"}</button>`}
+let pedMore=30;
 function openPed(){openSheet(`<div class="dh"><h2>Nuevo pedido a proveedor</h2><button class="x" id="dx" type="button" aria-label="Cerrar">×</button></div>
-<form class="frm" id="fped"><p class="hint">Cada supervisor te enviará qué productos y cuántos necesita.</p><label for="ppv">Proveedor</label><input id="ppv" name="prov" required maxlength="60" placeholder="Ej. Viveros del Sur">
+<form class="frm" id="fped"><p class="hint">Cada supervisor te enviará qué productos y cuántos necesita.</p><label for="ppv">Proveedor</label><input id="ppv" name="prov" required maxlength="60" placeholder="Ej. Viveros del Sur" list="pcats" autocomplete="off"><datalist id="pcats">${cats().map(c=>`<option value="${esc(c.prov)}">`).join("")}</datalist>
+<label class="avchk1"><input type="checkbox" name="usecat" checked> Usar el catálogo del proveedor (si lo cargaste): los supervisores solo piden de ahí</label><p class="hint" id="pcatinfo"></p>
 <label for="ppn">Nota para los supervisores (opcional)</label><textarea id="ppn" name="no" maxlength="500" rows="3" placeholder="Ej. Solo plantas de interior y macetas"></textarea>
 <label for="ppl">Fecha límite para que los supervisores envíen</label><input id="ppl" name="lim" type="date" required min="${ymd(Date.now())}" value="${addD(ymd(Date.now()),2)}">
 <label>Tiendas</label><div class="avchk">${STORES.map((s,k)=>`<label><input type="checkbox" name="to" value="${k}" checked> ${esc(s)}</label>`).join("")}</div>
 <p class="err" id="pperr" role="alert"></p><button class="btn" type="submit">Enviar a supervisores</button></form>`)}
 const pput=(k,v)=>{v.t=Date.now();edits[k]=v;store("precios-cambios",edits);syncNow()};
-document.addEventListener("click",e=>{const t=e.target.closest("#pnew,[data-po],#pback,[data-pa],[data-pfree],[data-pc],[data-pd],#psend,#pedit,#pcancel,#pxls,#pcsv,[data-pes],#pdel");if(!t)return;
+document.addEventListener("click",e=>{const t=e.target.closest("#pnew,[data-pcat],#pmore,[data-po],#pback,[data-pa],[data-pfree],[data-pc],[data-pd],#psend,#pedit,#pcancel,#pxls,#pcsv,[data-pes],#pdel");if(!t)return;
   const id=pedSel,p=edits["__ped:"+id];
   if(t.id==="pnew"){openPed();return}
-  if(t.dataset.po){pedSel=t.dataset.po;pedQ="";renderPedidos();scrollTo(0,0);return}
+  if(t.dataset.po){pedSel=t.dataset.po;pedQ="";pedMore=30;renderPedidos();scrollTo(0,0);return}
   if(t.id==="pback"){pedSel="";renderPedidos();return}
   if(t.dataset.pa){const i=byCode(t.dataset.pa);if(i){const d=pdDr(id);d.l.push([i.codigo,i.nombre,Math.max(1,i.min[tienda]>0?2*i.min[tienda]-(i.q[tienda]||0):1),""]);pdSave();pedQ="";renderPedidos()}return}
+  if(t.dataset.pcat!=null){const C=edits[p.cat];const x=C&&C.l[+t.dataset.pcat];if(x){pdDr(id).l.push(["c:"+t.dataset.pcat,catNom(x),1,""]);pdSave();pedQ="";renderPedidos()}return}
+  if(t.id==="pmore"){pedMore+=30;renderPedidos();return}
   if(t.dataset.pfree!=null){const n=t.dataset.pfree.replace(/\s+/g," ").slice(0,80);if(n){pdDr(id).l.push(["",n,1,""]);pdSave();pedQ="";renderPedidos()}return}
   if(t.dataset.pc){const d=pdDr(id),x=d.l[+t.dataset.pc];x[2]=Math.max(1,(+x[2]||0)+ +t.dataset.d);pdSave();renderPedidos();return}
   if(t.dataset.pd){pdDr(id).l.splice(+t.dataset.pd,1);pdSave();renderPedidos();return}
@@ -1619,7 +1637,44 @@ document.addEventListener("submit",e=>{if(e.target.id!=="plim")return;e.preventD
 $("panel").addEventListener("submit",e=>{if(e.target.id!=="fped")return;e.preventDefault();const f=e.target;
   const to=[...f.querySelectorAll('[name=to]:checked')].map(x=>+x.value);if(!to.length){$("pperr").textContent="Elige al menos una tienda.";return}
   const id="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-  pput("__ped:"+id,{id,prov:f.prov.value.trim(),no:f.no.value.trim(),lim:f.lim.value,to,es:"a",env:Date.now()});shut();pedSel=id;renderPedidos();toast("Pedido enviado a los supervisores")});
+  const ck=catKey(f.prov.value.trim()),hayCat=edits[ck]&&!edits[ck].del;pput("__ped:"+id,{id,prov:f.prov.value.trim(),no:f.no.value.trim(),lim:f.lim.value,to,es:"a",env:Date.now(),...(hayCat&&f.usecat.checked?{cat:ck}:{})});shut();pedSel=id;renderPedidos();toast("Pedido enviado a los supervisores")});
+
+/* ---------- catálogos de proveedor ---------- */
+const catKey=n=>"__cat:"+norm(n).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40);
+const cats=()=>Object.entries(edits).filter(([k,v])=>k.startsWith("__cat:")&&!v.del).map(([k,v])=>({...v,key:k})).sort((a,b)=>a.prov.localeCompare(b.prov,"es"));
+function catParse(t){t=t.replace(/^\uFEFF/,"");
+  const rows=t.includes("\t")?t.split(/\r?\n/).map(l=>l.split("\t")).filter(r=>r.some(x=>x.trim())):rowsOf(t);
+  if(!rows.length)return[];
+  const h=rows[0].map(x=>norm(x).replace(/[^a-z]/g,""));
+  const f=(...ns)=>h.findIndex(x=>ns.some(n=>x.startsWith(n)));
+  let I={n:f("producto","planta","nombre","descripcion","articulo"),c:f("clave","codigo","sku"),p:f("presentacion","tamano","medida","maceta","bolsa","talla"),x:f("nota","observ","color")};
+  let body=rows;if(I.n>=0)body=rows.slice(1);else I={n:0,c:-1,p:rows[0].length>1?1:-1,x:-1};
+  const seen=new Set(),out=[];
+  for(const r of body){const n=String(r[I.n]||"").trim().replace(/\s+/g," ");if(!n)continue;
+    const c=I.c>=0?String(r[I.c]||"").trim():"",p=I.p>=0?String(r[I.p]||"").trim():"",x=I.x>=0?String(r[I.x]||"").trim():"";
+    const k=(c||n+"|"+p).toUpperCase();if(seen.has(k))continue;seen.add(k);out.push([c.slice(0,30),n.slice(0,80),p.slice(0,40),x.slice(0,80)])}
+  return out}
+const catNom=x=>x[1]+(x[2]?" · "+x[2]:"");
+function openCat(prov){const c=prov?edits[catKey(prov)]:null;openSheet(`<div class="dh"><h2>${c?"Reemplazar catálogo":"Cargar catálogo de proveedor"}</h2><button class="x" id="dx" type="button" aria-label="Cerrar">×</button></div>
+<form class="frm" id="fcat"><label for="cpv">Proveedor</label><input id="cpv" name="prov" required maxlength="60" value="${esc(prov||"")}" placeholder="Ej. Viveros del Sur">
+<label for="ctx">Productos</label><textarea id="ctx" name="tx" rows="7" placeholder="Copia las columnas desde Excel y pégalas aquí. Una planta por renglón: Producto, Presentación (opcional), Clave (opcional)."></textarea>
+<label class="pick" style="margin-top:8px"><input type="file" id="cfile" accept=".csv,.txt,text/csv,text/plain">Subir archivo CSV</label>
+<p class="hint">Si tu archivo es de Excel, guárdalo como CSV o copia y pega las columnas. No se guarda el precio del proveedor.</p>
+<p class="hint" id="cprev"></p><p class="err" id="cerr" role="alert"></p><button class="btn" type="submit">Guardar catálogo</button></form>`)}
+function catPrev(){const t=$("ctx")?$("ctx").value:"",l=catParse(t);if($("cprev"))$("cprev").textContent=t.trim()?l.length+" productos detectados"+(l.length?": "+l.slice(0,3).map(catNom).join(", ")+(l.length>3?"…":""):""):""}
+document.addEventListener("input",e=>{if(e.target.id==="ctx")catPrev()});
+document.addEventListener("change",async e=>{if(e.target.id!=="cfile")return;const f=e.target.files[0];if(!f)return;$("ctx").value=await f.text();catPrev()});
+document.addEventListener("click",e=>{const t=e.target.closest("#cnew,[data-cre],[data-cdel]");if(!t)return;
+  if(t.id==="cnew"){openCat("");return}
+  if(t.dataset.cre!=null){openCat(t.dataset.cre);return}
+  if(t.dataset.cdel){if(!t.dataset.ok){t.dataset.ok=1;t.textContent="¿Borrar?";return}edits[t.dataset.cdel]={del:1,t:Date.now()};store("precios-cambios",edits);syncNow();renderPedidos();toast("Catálogo borrado")}});
+$("panel").addEventListener("submit",e=>{if(e.target.id!=="fcat")return;e.preventDefault();const f=e.target,prov=f.prov.value.trim(),l=catParse(f.tx.value);
+  if(!l.length){$("cerr").textContent="No encontré productos. Pega una planta por renglón.";return}
+  if(l.length>3000){$("cerr").textContent="El catálogo tiene demasiados renglones (máximo 3,000).";return}
+  pput(catKey(prov),{prov,l,act:Date.now()});shut();renderPedidos();toast("Catálogo de "+prov+": "+l.length+" productos")});
+function catAdminHTML(){const l=cats();return`<h3 class="ch3" style="margin-top:22px">Catálogos de proveedores</h3><p class="hint">Cárgalos una vez. Al lanzar un pedido a ese proveedor, los supervisores solo podrán pedir de su catálogo.</p>
+<ul class="pst">${l.map(c=>`<li><b>${esc(c.prov)}</b><span class="mchip ok">${qty(c.l.length)} productos</span><small>Actualizado ${esc(fdate(ymd(c.act||c.t)))}</small><span class="iac" style="flex-basis:100%"><button type="button" data-cre="${esc(c.prov)}">Reemplazar</button><button type="button" class="idel" data-cdel="${esc(c.key)}">Borrar</button></span></li>`).join("")||`<li><small>Aún no hay catálogos.</small></li>`}</ul>
+<button type="button" class="btn2" id="cnew" style="width:100%;margin-top:8px">+ Cargar catálogo de proveedor</button>`}
 function mermaPanel(){
   const sup=!admin,mine=mb.filter(x=>x.k===tienda);
   const W=mermas().filter(m=>admin||m.k===tienda);

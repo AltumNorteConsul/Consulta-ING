@@ -947,7 +947,7 @@ ${t&&t.tpl?`<div class="hint">Esta tarea es de una tarea repetitiva. Los cambios
 <div id="tvew"${t&&t.rep?" hidden":""}><label for="tve">Fecha límite (opcional)</label><input id="tve" name="ve" type="date" value="${esc(t&&t.ve||"")}"></div>
 <div class="err" id="terr"></div>
 <button class="btn" type="submit">${t?"Guardar tarea":"Asignar tarea"}</button>
-${t?`<button class="btn2" type="button" id="tdel" style="width:100%;margin-top:8px;border-color:#fecaca;color:#b91c1c">Borrar tarea</button>`:""}</form>`);
+${t?`<button class="btn2" type="button" id="tdel" style="width:100%;margin-top:8px;border-color:#fecaca;color:#b91c1c">${t.tpl&&tasks.some(p=>p.id===t.tpl&&!p.del)?"Borrar solo la de este día":t.rep?"Borrar tarea repetitiva":"Borrar tarea"}</button>${t.tpl&&tasks.some(p=>p.id===t.tpl&&!p.del)?`<button class="btn2" type="button" id="tdelrep" style="width:100%;margin-top:8px;border-color:#fecaca;color:#b91c1c">Borrar y dejar de repetirla</button><p class="hint" style="margin-top:6px">Esta tarea se crea sola cada día. Si solo la borras hoy, mañana vuelve a aparecer.</p>`:""}`:""}</form>`);
 }
 function saveTask(f){
   const ti=f.ti.value.trim();if(!ti)return $("terr").textContent="Escribe la tarea.";
@@ -963,7 +963,11 @@ function saveTask(f){
 $("sheet").addEventListener("change",e=>{if(e.target.id!=="trp")return;const v=e.target.value;$("twd").hidden=v!=="s";$("trph").hidden=v==="no";$("tvew").hidden=v!=="no"});
 $("sheet").addEventListener("click",e=>{if(e.target.id==="tdel"){const f=$("ftask"),t=tasks.find(x=>x.id===f.dataset.id);if(!t)return;
   if(!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent="Toca otra vez para borrar";return}
-  t.del=true;shut();touchTask(t);toast(t.rep?"Tarea repetitiva borrada. Ya no se crearán nuevas.":"Tarea borrada")}});
+  t.del=true;if(t.rep)delRepInst(t.id);shut();touchTask(t);toast(t.rep?"Tarea repetitiva borrada. Ya no se crearán nuevas.":"Tarea borrada")}
+  if(e.target.id==="tdelrep"){const f=$("ftask"),t=tasks.find(x=>x.id===f.dataset.id);if(!t)return;
+  if(!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent="Toca otra vez para dejar de repetirla";return}
+  const p=tasks.find(x=>x.id===t.tpl);if(p){p.del=true;p.up=Date.now()}t.del=true;delRepInst(t.tpl);shut();touchTask(t);toast("Tarea borrada. Ya no se repetirá.")}});
+function delRepInst(id){const now=Date.now();for(const x of tasks)if(x.tpl===id&&!x.del&&x.es!=="h"){x.del=true;x.up=now}}
 /* servidor */
 function mergeBy(a,b,key,ts){const m=new Map();for(const x of[...a,...b]){const o=m.get(x[key]);if(!o||(x[ts]||0)>(o[ts]||0))m.set(x[key],x)}return[...m.values()]}
 $("panel").addEventListener("change",async e=>{if(e.target.id!=="pfi"||!e.target.files[0])return;
